@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatAmount, formatDate, formatWhole, plainAmount } from '../../src/lib/format.ts'
+import { countPayouts, formatAmount, formatDate, formatWhole, plainAmount } from '../../src/lib/format.ts'
 
 test.each([
   [256000, 'SEK', '2,560.00'], [7, 'USD', '0.07'], [0, 'USD', '0.00'], [123456789, 'USD', '1,234,567.89'],
@@ -20,4 +20,8 @@ test('dates are written out', () => {
   expect(formatDate('2027-03-22', 'long')).toBe('22 March 2027')
   expect(formatDate('2027-03-02', 'short')).toBe('2 Mar')
   expect(formatDate('2027-03-19', 'day')).toBe('Fri 19 Mar')
+})
+
+test('one payout is written differently from several', () => {
+  expect([0, 1, 2].map(countPayouts)).toEqual(['0 payouts', '1 payout', '2 payouts'])
 })

@@ -9,11 +9,12 @@ const noAxeProblems = async (page: import('@playwright/test').Page) =>
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([])
 
 test.describe('the first visit', () => {
-  test('explains the page, and warns that there are no backups yet', async ({ page }) => {
+  test('explains the page, and says who keeps the records', async ({ page }) => {
     await openLog(page)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Keep track of what every platform pays you, in SEK')
     await expect(page.getByRole('figure', { name: 'An example payout' })).toContainText('2,560.00')
-    await expect(page.getByText('Use made-up payouts for now')).toBeVisible()
+    await expect(page.getByText('It also means we can’t bring them back.')).toBeVisible()
+    await expect(page.getByText('made-up payouts')).toHaveCount(0)
   })
 
   test('the first payout opens its month, with the sum written out', async ({ page }) => {

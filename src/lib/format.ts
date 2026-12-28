@@ -31,3 +31,6 @@ export function formatDate(date: string, style: 'full' | 'long' | 'short' | 'day
   const short = `${day} ${monthName(month).slice(0, 3)}`
   return style === 'day' ? `${weekday.slice(0, 3)} ${short}` : short
 }
+
+/** "1 payout" or "5 payouts". */
+export const countPayouts = (count: number): string => `${count} ${count === 1 ? 'payout' : 'payouts'}`

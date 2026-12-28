@@ -1,0 +1,140 @@
+<script lang="ts">
+  import { countPayouts, formatDate } from '../lib/format.ts'
+  import type { Log } from '../lib/log.svelte.ts'
+
+  let { log, page, onbackup }: { log: Log; page: 'payouts' | 'backup'; onbackup: () => void } = $props()
+
+  const status = $derived.by(() => {
+    if (log.notBackedUp) return `${countPayouts(log.notBackedUp)} not backed up.`
+    return log.payouts.length && log.lastBackup ? `Backed up ${formatDate(log.lastBackup, 'long')}.` : ''
+  })
+</script>
+
+<header>
+  <div class="row">
+    <p class="site">Paid in Kronor</p>
+    {#if log.state === 'ready' && (log.payouts.length || page === 'backup' || log.hasLock)}
+      <nav aria-label="Main">
+        <a href="#payouts" aria-current={page === 'payouts' ? 'page' : undefined}>Payouts</a>
+        {#if log.hasLock}<button id="lock-now" type="button" onclick={() => log.lockNow()}>Lock now</button>{/if}
+      </nav>
+    {/if}
+    <div class="status small">
+      <!-- A phone has room for the status only. The footer says the rest. -->
+      <span class={{ wide: log.notBackedUp }}>{#if status}<span class="wide">Stored on this device only. </span>{status}{:else}Stored on this device only{/if}</span>
+      {#if log.notBackedUp}
+        <button id="header-backup" type="button" onclick={onbackup}>Back up<span class="narrow">&nbsp;{countPayouts(log.notBackedUp)}</span></button>
+      {/if}
+    </div>
+  </div>
+</header>
+
+<style>
+  header {
+    background: var(--orange);
+  }
+
+  .row {
+    display: flex;
+    box-sizing: border-box;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 28px;
+    width: 100%;
+    max-width: 1168px;
+    min-height: 60px;
+    margin: 0 auto;
+    padding-inline: 24px;
+  }
+
+  .site {
+    padding: 12px 0;
+    font: 700 22px/1.5 var(--heading);
+    white-space: nowrap;
+  }
+
+  nav {
+    display: flex;
+    align-self: stretch;
+  }
+
+  nav a,
+  nav button {
+    display: flex;
+    align-items: center;
+    min-height: 60px;
+    padding: 0 16px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  nav a:hover,
+  nav button:hover {
+    text-decoration: underline;
+  }
+
+  nav a[aria-current] {
+    background: #fff;
+    font-weight: 600;
+  }
+
+  nav :focus-visible {
+    outline-offset: -5px;
+  }
+
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin-left: auto;
+    padding: 8px 0;
+  }
+
+  .status button {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--ink);
+    border-radius: 6px;
+    background: transparent;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .status button:hover {
+    background: var(--area);
+  }
+
+  .narrow {
+    display: none;
+  }
+
+  @media (max-width: 720px) {
+    .row {
+      gap: 0 16px;
+    }
+
+    nav {
+      order: 1;
+      width: 100%;
+      margin-left: -10px;
+    }
+
+    nav a,
+    nav button {
+      min-height: 48px;
+      padding: 0 10px;
+    }
+
+    .wide {
+      display: none;
+    }
+
+    .narrow {
+      display: inline;
+    }
+  }
+</style>

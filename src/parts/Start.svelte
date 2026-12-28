@@ -1,7 +1,7 @@
 <script lang="ts">
   import Sum from './Sum.svelte'
 
-  let { canSave, onadd }: { canSave: boolean; onadd: () => void } = $props()
+  let { canSave, onadd, onrestore }: { canSave: boolean; onadd: () => void; onrestore: () => void } = $props()
 </script>
 
 <div class="start">
@@ -10,7 +10,7 @@
     <p class="lead">Add a payout and see it in kronor, with the rate and where it came from.</p>
     {#if canSave}
       <div class="buttons"><button id="add" type="button" class="button main" onclick={onadd}>Add your first payout</button></div>
-      <p><strong>Use made-up payouts for now.</strong> This early version can’t make backups yet.</p>
+      <p>Been here before? <button id="restore" type="button" class="link" onclick={onrestore}>Restore a backup</button></p>
     {:else}
       <div class="message" role="alert">
         <p>
@@ -31,7 +31,8 @@
     <section>
       <h2>Your records stay in this browser</h2>
       <p>There is no account, no database and no tracking, so we can’t see, share or lose your records.</p>
-      <p>It also means we can’t bring them back. Clearing your browser deletes them, and Safari may do it if you stay away for a while.</p>
+      <p>It also means we can’t bring them back. Clearing your browser deletes them, and Safari may do it if you stay away for a while. Save a backup now and then.</p>
+      {#if canSave}<p>Do you share this computer? <a href="#backup">Lock the log with a passphrase</a></p>{/if}
     </section>
     <section>
       <h2>Made for small, uneven income</h2>

@@ -2,7 +2,7 @@
 
 A free web page where freelancers record payouts from any platform and see them in SEK. Payout data stays on the user's own device, and there is no login.
 
-**Status:** early build. You can add, change and delete payouts and see them by month and year. There are no backups yet, so use made-up payouts.
+**Status:** early build. You can add, change and delete payouts and see them by month and year. You can save an encrypted backup, restore it, and lock the page with a passphrase.
 
 ## Run it
 
@@ -37,6 +37,8 @@ npm run rates
 Source: Sveriges Riksbank. The rates are indicative only, and this project has no connection to Riksbanken.
 
 ## How the privacy promise is tested
+
+Payouts are stored in the browser's IndexedDB. The optional lock and the backup file both use AES-256-GCM, with a key made from the passphrase by PBKDF2 (SHA-256, 600,000 rounds). The browser does the encryption itself, in [src/lib/crypto.ts](src/lib/crypto.ts).
 
 Every page test is also a privacy test. It fails if the page contacts another address, sends anything along with a request, or puts an amount, platform name or note in one. It also fails if the browser had to block an attempt.
 

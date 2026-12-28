@@ -236,3 +236,47 @@ textarea {
     border-bottom: 0;
   }
 }
+
+/* The inside of a dialog. */
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+
+.button.big {
+  min-height: 50px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+/* A button inside a sentence that does something here, looking like the links around it. */
+.link {
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #8a4b00;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--ink);
+}

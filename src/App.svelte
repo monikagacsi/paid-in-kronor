@@ -1,15 +1,21 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { localToday } from './lib/dates.ts'
-  import { formatAmount, formatWhole, monthName } from './lib/format.ts'
+  import { countPayouts, formatAmount, formatWhole, monthName } from './lib/format.ts'
   import { Log } from './lib/log.svelte.ts'
   import { sekOf, totalSek, type Entry, type Payout } from './lib/payout.ts'
   import { isYear, monthsToShow, periodFrom, periodTitle, shiftPeriod } from './lib/period.ts'
+  import BackupPage from './parts/BackupPage.svelte'
   import BankForm from './parts/BankForm.svelte'
+  import Header from './parts/Header.svelte'
   import Icon from './parts/Icon.svelte'
+  import LockDialogs from './parts/LockDialogs.svelte'
   import MonthTable from './parts/MonthTable.svelte'
   import PayoutForm from './parts/PayoutForm.svelte'
+  import RestoreBackup from './parts/RestoreBackup.svelte'
+  import SaveBackup from './parts/SaveBackup.svelte'
   import Start from './parts/Start.svelte'
+  import Unlock from './parts/Unlock.svelte'
   import YearTable from './parts/YearTable.svelte'
 
   const log = new Log()
@@ -19,8 +25,13 @@
   let platform = $state('')
   let openId = $state<string | null>(null)
   // Raw, because the browser can't save an object that Svelte is tracking.
-  let form = $state.raw<{ kind: 'add' } | { kind: 'edit' | 'bank'; payout: Payout } | null>(null)
-  let notice = $state.raw<{ deleted: Payout } | { problem: string } | null>(null)
+  type Form = { kind: 'add' } | { kind: 'edit' | 'bank'; payout: Payout } | { kind: 'backup' | 'restore' | 'lock' | 'unlock' | 'delete'; button: string }
+  let form = $state.raw<Form | null>(null)
+  let notice = $state.raw<{ title: string; text: string; undo?: Payout; backup?: true } | null>(null)
+
+  /** From this many payouts on, a reminder stands above the table. */
+  const REMIND_AT = 25
+  const page = $derived(hash === '#backup' ? 'backup' : 'payouts')
 
   const countPlatforms = (payouts: Payout[]) => new Set(payouts.map((payout) => payout.platform)).size
   const newest = $derived(log.payouts.reduce((last, { date }) => (date > last ? date : last), ''))
@@ -46,8 +57,14 @@
   }
 
   async function periodChanged() {
+    const before = page
     hash = location.hash
     await tick()
+    if (page !== before) {
+      notice = null
+      scrollTo(0, 0)
+      document.querySelector('h1')?.focus({ preventScroll: true })
+    }
     // A button or link that led here may be gone. Reading then goes on from the heading.
     if (document.activeElement === document.body) document.querySelector('h1')?.focus({ preventScroll: true })
   }
@@ -88,7 +105,7 @@
 
   async function closeForm() {
     if (!form) return
-    const back = form.kind === 'add' ? 'add' : `${form.kind}-${form.payout.id}`
+    const back = 'button' in form ? form.button : form.kind === 'add' ? 'add' : `${form.kind}-${form.payout.id}`
     form = null
     await focus(back)
   }
@@ -96,11 +113,44 @@
   async function remove(payout: Payout) {
     try {
       await log.remove(payout)
-      notice = { deleted: payout }
+      notice = { title: 'Payout deleted', text: describe(payout), undo: payout }
       await focus('undo')
     } catch {
-      notice = { problem: 'The payout wasn’t deleted' }
+      notice = notSaved('The payout wasn’t deleted')
     }
+  }
+
+  const notSaved = (title: string) => ({ title, text: 'The browser may be out of space. Save a backup now, then free some space.', backup: true as const })
+
+  const openForm = (kind: 'backup' | 'restore' | 'lock' | 'unlock' | 'delete', button: string) => (form = { kind, button })
+
+  /** Shows the newest month, where a restored or emptied log begins. */
+  function goHome() {
+    platform = ''
+    openId = null
+    if (location.hash) location.hash = hash = '#payouts'
+  }
+
+  async function backedUp(count: number) {
+    const back = form && 'button' in form ? form.button : 'add'
+    notice = { title: count === 1 ? 'Your payout is backed up' : `${countPayouts(count)} are backed up`, text: 'You need the file and its passphrase to restore it.' }
+    form = null
+    await focus(back)
+  }
+
+  async function restored(count: number, lockDropped: boolean) {
+    notice = { title: `${countPayouts(count)} restored`, text: lockDropped ? 'The lock is off. You can set a new passphrase under “Backup and lock”.' : 'They come from your backup.' }
+    form = null
+    goHome()
+    await focus()
+  }
+
+  async function lockChanged() {
+    const deleted = form?.kind === 'delete'
+    notice = null
+    form = null
+    if (deleted) goHome()
+    await focus(deleted ? '' : 'lock')
   }
 
   async function undo(payout: Payout) {
@@ -110,7 +160,7 @@
       show(payout)
       await focus(`row-${payout.id}`)
     } catch {
-      notice = { problem: 'The payout wasn’t brought back' }
+      notice = notSaved('The payout wasn’t brought back')
     }
   }
 
@@ -122,29 +172,33 @@
 
 <svelte:window onhashchange={periodChanged} />
 
-<header>
-  <div class="row">
-    <p class="site">Paid in Kronor</p>
-    <p class="small">Stored on this device only</p>
-  </div>
-</header>
+<Header {log} {page} onbackup={() => openForm('backup', 'header-backup')} />
 
 <main>
   <div role="status" class="notice">
-    {#if notice && 'deleted' in notice}
-      {const { deleted } = $derived(notice)}
+    {#if notice}
+      {const { title, text, undo: deleted, backup } = $derived(notice)}
       <div class="message">
-        <p><strong>Payout deleted</strong><br />{describe(deleted)}</p>
-        <button id="undo" type="button" class="button" onclick={() => undo(deleted)}>Undo</button>
+        <p><strong>{title}</strong><br />{text}</p>
+        {#if deleted}<button id="undo" type="button" class="button" onclick={() => undo(deleted)}>Undo</button>{/if}
+        {#if backup}<button id="notice-backup" type="button" class="button main" onclick={() => openForm('backup', 'notice-backup')}>Save a backup</button>{/if}
       </div>
-    {:else if notice}
-      <div class="message"><p><strong>{notice.problem}</strong><br />The browser may be out of space.</p></div>
     {/if}
   </div>
 
-  {#if log.state !== 'opening' && !log.payouts.length}
-    <Start canSave={log.state === 'ready'} onadd={() => (form = { kind: 'add' })} />
+  {#if log.state === 'locked'}
+    <Unlock {log} onopen={() => focus()} onrestore={() => openForm('restore', 'restore')} ondelete={() => openForm('delete', 'delete')} />
+  {:else if log.state === 'ready' && page === 'backup'}
+    <BackupPage {log} onopen={openForm} />
+  {:else if log.state !== 'opening' && !log.payouts.length}
+    <Start canSave={log.state === 'ready'} onadd={() => (form = { kind: 'add' })} onrestore={() => openForm('restore', 'restore')} />
   {:else if log.state === 'ready'}
+    {#if log.notBackedUp >= REMIND_AT && !notice?.backup}
+      <div class="message">
+        <p><strong>{countPayouts(log.notBackedUp)} aren’t backed up</strong><br />If this browser’s data is cleared, they are gone.</p>
+        <button id="reminder" type="button" class="button main" onclick={() => openForm('backup', 'reminder')}>Save a backup</button>
+      </div>
+    {/if}
     <div class="between">
       <div class="period">
         <a class="arrow" href="#{shiftPeriod(period, -1)}" aria-label={periodTitle(shiftPeriod(period, -1))}><Icon shape="left" /></a>
@@ -193,13 +247,15 @@
 
     <div class="notes quiet small">
       <p>Rates: Sveriges Riksbank, daily mid-rate. They are indicative only and may differ from what your bank or platform used.</p>
-      <p><strong>Use made-up payouts for now.</strong> This early version can’t make backups yet.</p>
     </div>
   {/if}
 </main>
 
 <footer>
-  <p>Stored on this device only. A free, independent tool, not connected to Skatteverket, Riksbanken or any platform.</p>
+  <div class="foot">
+    <p>Stored on this device only. A free, independent tool, not connected to Skatteverket, Riksbanken or any platform.</p>
+    {#if log.state === 'ready'}<a href="#backup">Backup and lock</a>{/if}
+  </div>
 </footer>
 
 {#if form?.kind === 'add'}
@@ -207,37 +263,25 @@
 {:else if form?.kind === 'edit'}
   {const { payout } = $derived(form)}
   <PayoutForm {log} previous={payout} onsave={(entry) => edit(payout, entry)} onclose={closeForm} />
+{:else if form?.kind === 'backup'}
+  <SaveBackup {log} ondone={backedUp} onclose={closeForm} />
+{:else if form?.kind === 'restore'}
+  <RestoreBackup {log} ondone={restored} onclose={closeForm} />
+{:else if form?.kind === 'lock' || form?.kind === 'unlock' || form?.kind === 'delete'}
+  <LockDialogs {log} kind={form.kind} ondone={lockChanged} onclose={closeForm} />
 {:else if form?.kind === 'bank'}
   {const { payout } = $derived(form)}
   <BankForm {payout} onsave={(ore) => setBank(payout, ore)} onclose={closeForm} />
 {/if}
 
 <style>
-  header {
-    background: var(--orange);
-  }
-
-  .row,
   main,
-  footer p {
+  .foot {
     box-sizing: border-box;
     width: 100%;
     max-width: 1168px;
     margin: 0 auto;
     padding-inline: 24px;
-  }
-
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0 28px;
-    min-height: 60px;
-  }
-
-  .site {
-    font: 700 22px/1.5 var(--heading);
   }
 
   main {
@@ -319,8 +363,23 @@
     font-size: 15px;
   }
 
-  footer p {
-    padding-block: 22px;
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 32px;
+    padding-block: 14px;
+  }
+
+  .foot p {
+    padding-block: 8px;
+  }
+
+  .foot a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 
   @media (max-width: 720px) {
