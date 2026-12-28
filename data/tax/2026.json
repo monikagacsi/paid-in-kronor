@@ -1,0 +1,59 @@
+{
+  "year": 2026,
+  "stateTax": {
+    "limitSek": 643000,
+    "ratePercent": "20",
+    "source": {
+      "url": "https://www.skatteverket.se/privat/skatter/beloppochprocent/2026.4.1522bf3f19aea8075ba21.html",
+      "checked": "2026-12-28"
+    }
+  },
+  "averageMunicipalRatePercent": {
+    "value": "32.38",
+    "source": {
+      "url": "https://www.scb.se/hitta-statistik/statistik-efter-amne/offentlig-ekonomi/finanser-for-den-kommunala-sektorn/kommunalskatterna/pong/statistiknyhet/kommunalskatterna-2027/",
+      "checked": "2026-12-28"
+    }
+  },
+  "egenavgifter": [
+    {
+      "group": "full",
+      "bornFrom": 1959,
+      "bornTo": null,
+      "ratePercent": "28.97",
+      "standardDeductionPercent": "25"
+    },
+    {
+      "group": "fullPensionAllYear",
+      "bornFrom": 1959,
+      "bornTo": null,
+      "ratePercent": "10.21",
+      "standardDeductionPercent": "10"
+    },
+    {
+      "group": "fullSicknessOrActivityCompensationAnyPartOfYear",
+      "bornFrom": 1959,
+      "bornTo": null,
+      "ratePercent": "10.21",
+      "standardDeductionPercent": "10"
+    },
+    {
+      "group": "older",
+      "bornFrom": 1938,
+      "bornTo": 1958,
+      "ratePercent": "10.21",
+      "standardDeductionPercent": "10"
+    },
+    {
+      "group": "oldest",
+      "bornFrom": null,
+      "bornTo": 1937,
+      "ratePercent": "0",
+      "standardDeductionPercent": "0"
+    }
+  ],
+  "egenavgifterSource": {
+    "url": "https://www.skatteverket.se/privat/skatter/beloppochprocent/2026.4.1522bf3f19aea8075ba21.html",
+    "checked": "2026-12-28"
+  }
+}
