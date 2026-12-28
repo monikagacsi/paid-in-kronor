@@ -2,11 +2,11 @@
 
 A free web page where freelancers record payouts from any platform and see them in SEK. Payout data stays on the user's own device, and there is no login.
 
-**Status:** early build. The page opens, but you can't add payouts yet.
+**Status:** early build. The calculations and exchange rates work, but the page can't add payouts yet.
 
 ## Run it
 
-Needs Node 22.12 or newer.
+Needs Node 24.2 or newer.
 
 ```bash
 npm ci
@@ -25,6 +25,16 @@ npm run test:all
 | `npm run check` | Types |
 | `npm test` | Small parts on their own, and the security headers |
 | `npm run test:page` | The built page in Chrome, Firefox and Safari, at 1280 and 390 pixels wide |
+
+## Exchange rates
+
+`public/rates.json` holds Riksbanken's daily rates since the end of 2025. A [scheduled job](.github/workflows/rates.yml) adds the new ones on weekdays after 16:15 Swedish time. If anything looks wrong, the job stops and the old file stays. To run it by hand:
+
+```bash
+npm run rates
+```
+
+Source: Sveriges Riksbank. The rates are indicative only, and this project has no connection to Riksbanken.
 
 ## How the privacy promise is tested
 

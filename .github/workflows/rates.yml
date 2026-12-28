@@ -1,0 +1,40 @@
+name: Rates
+
+# Riksbanken publishes at about 16:15 on Swedish bank days. The second run catches a late or failed one.
+on:
+  schedule:
+    - cron: '37 16 * * 1-5'
+      timezone: 'Europe/Stockholm'
+    - cron: '37 20 * * 1-5'
+      timezone: 'Europe/Stockholm'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rates
+
+jobs:
+  rates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # Uses only Node itself, so no packages are installed here.
+      - run: node tools/update-rates.ts
+      # Also runs when a bank day is missing: the rates that did arrive are good. A failed update leaves no change to commit.
+      - name: Publish the new rates
+        if: ${{ !cancelled() }}
+        run: |
+          if git diff --quiet -- public/rates.json; then
+            echo "No new rates."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update exchange rates" -- public/rates.json
+          git push
