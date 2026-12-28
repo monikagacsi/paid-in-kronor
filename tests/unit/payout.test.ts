@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest'
-import { fillMissingRates, sekOf, totalSek, type Payout } from '../../src/lib/payout.ts'
+import { feeSekOf, fillMissingRates, sekOf, totalSek, type Payout } from '../../src/lib/payout.ts'
 import type { RateFile } from '../../src/lib/rates.ts'
 
 const riksbanken = { from: 'riksbanken', rate: '10.00', date: '2027-03-22' } as const
 const payout = (change: Partial<Payout> = {}): Payout => ({
-  id: 'a', date: '2027-03-22', platform: 'Design marketplace', currency: 'USD', earned: 32000, fee: 6400, rate: riksbanken, ...change,
+  id: 'a', number: 1, recorded: '2027-03-22', note: '', original: '', date: '2027-03-22', platform: 'Design marketplace', currency: 'USD', earned: 32000, fee: 6400, rate: riksbanken, ...change,
 })
 
 describe('a payout in SEK', () => {
@@ -41,6 +41,22 @@ describe('a payout in SEK', () => {
   })
 })
 
+describe('what the platform kept, in SEK', () => {
+  test('is the fee times the rate', () => expect(feeSekOf(payout())).toBe(64000))
+  test('is the fee itself when paid in SEK', () => {
+    expect(feeSekOf(payout({ currency: 'SEK', earned: 50000, fee: 1000, rate: { from: 'sek' } }))).toBe(1000)
+  })
+  test('follows the bank’s own rate when there is a bank amount', () => {
+    // 2,550.00 for 256.00 is 9.9609… per dollar, so 64.00 is 637.50.
+    expect(feeSekOf(payout({ bankOre: 255000 }))).toBe(63750)
+  })
+  test('is unknown without a rate, but no fee is always zero', () => {
+    const none = { from: 'none', reason: 'not published yet' } as const
+    expect(feeSekOf(payout({ rate: none }))).toBeNull()
+    expect(feeSekOf(payout({ rate: none, fee: 0 }))).toBe(0)
+  })
+})
+
 describe('totals', () => {
   test('match the March page in the example', () => {
     const march = [
@@ -50,14 +66,14 @@ describe('totals', () => {
       payout({ earned: 14000, fee: 0 }),
       payout({ currency: 'GBP', earned: 6000, fee: 600, rate: { from: 'riksbanken', rate: '13.00', date: '2027-03-03' } }),
     ]
-    expect(totalSek(march)).toEqual({ ore: 1019320, withoutRate: 0 })
+    expect(totalSek(march)).toEqual({ ore: 1019320, feeOre: 83500, withoutRate: 0 })
   })
 
   test('leave out a payout without a rate, and say so', () => {
-    expect(totalSek([payout(), payout({ rate: { from: 'none', reason: 'not published yet' } })])).toEqual({ ore: 256000, withoutRate: 1 })
+    expect(totalSek([payout(), payout({ rate: { from: 'none', reason: 'not published yet' } })])).toEqual({ ore: 256000, feeOre: 64000, withoutRate: 1 })
   })
 
-  test('count nothing as zero', () => expect(totalSek([])).toEqual({ ore: 0, withoutRate: 0 }))
+  test('count nothing as zero', () => expect(totalSek([])).toEqual({ ore: 0, feeOre: 0, withoutRate: 0 }))
 })
 
 describe('when new rates arrive', () => {

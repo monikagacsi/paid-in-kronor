@@ -15,3 +15,6 @@ export function addDays(date: string, days: number): string {
 }
 
 export const isWeekend = (date: string): boolean => [0, 6].includes(asUtc(date).getUTCDay())
+
+/** Today where the user is. */
+export const localToday = (): string => new Intl.DateTimeFormat('sv-SE').format(new Date())

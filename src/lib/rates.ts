@@ -12,7 +12,7 @@ export type RateFile = {
   rates: Record<string, (string | null)[]>
 }
 
-export type NoRateReason = 'not published yet' | 'too early' | 'currency not covered' | 'missing from the rate file'
+export type NoRateReason = 'not published yet' | 'too early' | 'currency not covered' | 'missing from the rate file' | 'rates not loaded'
 
 /** Where a payout's rate came from. It is saved with the payout. */
 export type Rate =

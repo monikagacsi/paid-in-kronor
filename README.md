@@ -2,7 +2,7 @@
 
 A free web page where freelancers record payouts from any platform and see them in SEK. Payout data stays on the user's own device, and there is no login.
 
-**Status:** early build. The calculations and exchange rates work, but the page can't add payouts yet.
+**Status:** early build. You can add, change and delete payouts and see them by month and year. There are no backups yet, so use made-up payouts.
 
 ## Run it
 
