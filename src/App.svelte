@@ -266,7 +266,7 @@
   </div>
 
   {#if page === 'about'}
-    <LegalPage back={log.state !== 'ready'} />
+    <LegalPage back={log.state !== 'ready' || (!log.payouts.length && !log.hasLock)} />
   {:else if log.state === 'locked'}
     <Unlock {log} onopen={() => focus()} onrestore={() => openForm('restore', 'restore')} ondelete={() => openForm('delete', 'delete')} />
   {:else if log.state === 'ready' && page === 'backup'}

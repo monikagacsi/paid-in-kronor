@@ -83,7 +83,7 @@ test('each table says what it holds', async ({ page }) => {
   await page.goto('/#2027')
   await expect(page.getByRole('table', { name: 'Payouts in 2027, by month' })).toBeVisible()
   await page.goto('/#tax')
-  await page.getByRole('radio', { name: 'No company' }).check()
+  await page.getByRole('radio', { name: 'No company' }).click()
   await expect(page.getByRole('table', { name: 'Income per payer' })).toBeVisible()
   await page.getByRole('button', { name: 'I have a company, change this' }).click()
   await page.getByRole('radio', { name: 'Own firm, F-skatt', exact: true }).check()
@@ -92,4 +92,25 @@ test('each table says what it holds', async ({ page }) => {
   await page.getByLabel('Birth year').press('Enter')
   await expect(page.getByRole('table', { name: 'The estimate' })).toBeVisible()
   await expect(page.getByRole('table', { name: 'Sales by buyer, for your moms return' })).toBeVisible()
+})
+
+test('the site’s name leads home from every page, also before the first payout', async ({ page }) => {
+  await openLog(page)
+  const home = page.getByRole('banner').getByRole('link', { name: 'Paid in Kronor' })
+  const heading = page.getByRole('heading', { level: 1 })
+  const start = 'Keep track of what every platform pays you, in SEK'
+  for (const link of [home, page.getByRole('link', { name: 'Back to the log' })]) {
+    await page.getByRole('link', { name: 'About and legal' }).click()
+    await expect(heading).toHaveText('About Paid in Kronor')
+    await link.click()
+    await expect(heading).toHaveText(start)
+    await expect(heading).toBeFocused()
+  }
+  await addMarch(page)
+  for (const hash of ['about', 'tax', 'import', 'pay', 'backup', '2026-11']) {
+    await page.goto(`/#${hash}`)
+    await expect(heading).not.toHaveText('March 2027')
+    await home.click()
+    await expect(heading).toHaveText('March 2027')
+  }
 })

@@ -14,7 +14,7 @@
 
 <header>
   <div class="row">
-    <p class="site">Paid in Kronor</p>
+    <a class="site" href="#payouts">Paid in Kronor</a>
     {#if log.state === 'ready' && (log.payouts.length || !['payouts', 'about'].includes(page) || log.hasLock)}
       <nav aria-label="Main">
         <a href="#payouts" aria-current={page === 'payouts' ? 'page' : undefined}>Payouts</a>
@@ -55,7 +55,13 @@
   .site {
     padding: 12px 0;
     font: 700 22px/1.5 var(--heading);
+    color: var(--ink);
+    text-decoration: none;
     white-space: nowrap;
+  }
+
+  .site:hover {
+    text-decoration: underline;
   }
 
   nav {
@@ -87,6 +93,7 @@
     font-weight: 600;
   }
 
+  .site:focus-visible,
   nav :focus-visible {
     outline-offset: -5px;
   }

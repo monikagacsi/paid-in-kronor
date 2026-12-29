@@ -38,9 +38,10 @@ async function type(page: Page, label: string, text: string) {
   await page.getByLabel(label, { exact: true }).press('Enter')
 }
 
+/** Clicks, because `check` looks at the button again afterwards, and “No company” takes the questions away. */
 async function choose(page: Page, name: string, group = 'How you work') {
   await openSettings(page)
-  await page.getByRole('group', { name: group }).getByRole('radio', { name, exact: true }).check()
+  await page.getByRole('group', { name: group }).getByRole('radio', { name, exact: true }).click()
 }
 
 async function addCost(page: Page, what: string, amount: string) {
@@ -328,4 +329,27 @@ test('the tax page works with the keyboard alone', async ({ page, browserName })
   await page.keyboard.type('10000')
   await page.keyboard.press('Enter')
   await expect(title(page)).toHaveText('Set aside about 41,000 SEK')
+})
+
+test('typing on while an answer is being saved loses nothing', async ({ page }) => {
+  await openLog(page)
+  await addPayout(page, { platform: 'Agency', currency: 'SEK', earned: '1000', fee: '' })
+  await goToTax(page)
+  const field = page.getByLabel('Preliminary tax paid so far')
+  if (!(await field.isVisible())) await choose(page, 'Own firm, F-skatt')
+  await field.evaluate((input: HTMLInputElement) => {
+    const write = (text: string) => {
+      input.value = text
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    write('1000')
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    write('2500')
+  })
+  // Longer than the save takes.
+  await page.waitForTimeout(300)
+  await expect(field).toHaveValue('2500')
+  await field.fill('25000')
+  await field.press('Enter')
+  await expect(field).toHaveValue('25,000')
 })

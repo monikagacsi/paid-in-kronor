@@ -42,7 +42,8 @@
   }
 
   async function changed(name: Name) {
-    const text = texts[name] ?? ''
+    const typed = texts[name]
+    const text = typed ?? ''
     const read = name === 'born' ? readBirthYear(text, year) : name === 'rate' ? readMunicipalRate(text) : readKronor(text)
     errors = { ...errors, [name]: 'error' in read ? read.error : undefined }
     if ('error' in read) return
@@ -52,7 +53,8 @@
       : 'rate' in read ? log.changeTaxYear(year, { rate: read.rate === average ? null : read.rate })
       : log.changeTaxYear(year, { [name]: read.kronor }),
     )
-    if (saved) texts[name] = shownIn(log.tax)[name]
+    // Someone may have typed on while it was being saved.
+    if (saved && texts[name] === typed) texts[name] = shownIn(log.tax)[name]
   }
 
   async function setWork(work: Work) {
