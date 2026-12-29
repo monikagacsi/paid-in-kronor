@@ -12,7 +12,7 @@
     These are general rules. Whether you charge moms depends on your buyer and your service, so check your case with Skatteverket. Your buyer is normally whoever your contract is with, which can be the
     platform or its client. Check the platform’s terms.
   </p>
-  <table class="table" role="table">
+  <table class="table" role="table" aria-label="Sales by buyer, for your moms return">
     <thead role="rowgroup">
       <tr role="row"><th role="columnheader" scope="col">Buyer</th><th role="columnheader" scope="col" class="number">SEK</th><th role="columnheader" scope="col" class="goes">Where it goes</th></tr>
     </thead>

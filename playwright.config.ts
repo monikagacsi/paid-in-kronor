@@ -13,6 +13,8 @@ export default defineConfig({
     locale: 'en-GB',
     timezoneId: 'Europe/Stockholm',
     trace: 'retain-on-failure',
+    // The offline copy would answer before a test's made-up rates do. Its own tests switch it on.
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'computer', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },

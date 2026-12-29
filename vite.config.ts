@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { headersFor, parseHeaders } from './tools/headers.ts'
+import { offlineCopy } from './tools/offline.ts'
 
 /** Sends the headers from `public/_headers` in preview, as Cloudflare Pages does once published. */
 function publishedHeaders(): Plugin {
@@ -20,7 +21,7 @@ function publishedHeaders(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [svelte(), publishedHeaders()],
+  plugins: [svelte(), publishedHeaders(), offlineCopy()],
   build: {
     // Small files would otherwise be written into the page as data: addresses, which the headers block.
     assetsInlineLimit: 0,

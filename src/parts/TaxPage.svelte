@@ -130,7 +130,7 @@
 
   <div class="rest">
     {#if noCompany}
-      <table class="table payers" role="table">
+      <table class="table payers" role="table" aria-label="Income per payer">
         <thead role="rowgroup">
           <tr role="row"><th role="columnheader" scope="col">Paid by, {months}</th><th role="columnheader" scope="col" class="number">SEK before fees</th></tr>
         </thead>
@@ -139,7 +139,7 @@
       </table>
       <p><button type="button" class="link" onclick={change}>I have a company, change this</button></p>
     {:else if result && figures}
-      <table class="table" role="table">
+      <table class="table" role="table" aria-label="The estimate">
         <thead role="rowgroup">
           <tr role="row"><th role="columnheader" scope="col">{months}</th><th role="columnheader" scope="col" class="number">SEK</th></tr>
         </thead>

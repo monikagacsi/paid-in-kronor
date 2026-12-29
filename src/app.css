@@ -67,6 +67,26 @@ textarea {
   outline-offset: 2px;
 }
 
+/* Out of sight until the keyboard reaches it. */
+.skip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.skip:not(:focus) {
+  top: -100px;
+}
+
+main:focus {
+  outline: 0;
+}
+
 #app {
   display: flex;
   flex-direction: column;

@@ -2,7 +2,33 @@
 
 A free web page where freelancers record payouts from any platform and see them in SEK. Payout data stays on the user's own device, and there is no login.
 
-**Status:** early build. You can add, change and delete payouts and see them by month and year. You can import a CSV file from any platform and undo the import. You can see a rough tax estimate for a Swedish sole trader, for 2026 and 2027. You can export a month or a year as CSV or PDF, and find the right Skatteverket pages to pay and declare. You can save an encrypted backup, restore it, and lock the page with a passphrase.
+![The payouts page: March 2027 with five payouts, one of them opened to show the sum from 320 USD to 2,560 SEK](docs/images/payouts.png)
+
+- Add payouts by hand, or import a CSV file from any platform
+- See each one in SEK, with the rate, its date and where it came from
+- Get a rough tax estimate for a Swedish sole trader, for 2026 and 2027
+- Export a month or a year as CSV or PDF, and find the right Skatteverket pages to pay and declare
+- Save an encrypted backup, and lock the page with a passphrase
+- Keep working without a connection after the first visit
+
+| Tax estimate | On a phone |
+| --- | --- |
+| ![The tax page: set aside about 4,700 SEK, with every step of the calculation](docs/images/tax.png) | ![The payouts page at 390 pixels wide, with stacked rows](docs/images/phone.png) |
+
+Every figure in the pictures is made up. The sources behind every rate and rule are in [docs/SOURCES.md](docs/SOURCES.md).
+
+## The privacy promise
+
+Payouts stay on the user's device. There are no accounts, no database, no analytics, and no fonts or scripts from other sites.
+
+To check it yourself:
+
+1. Open the page, then the browser's developer tools, and choose **Network**.
+2. Add a payout. No new request appears.
+3. Reload. Every request goes to the page's own address, and none carries anything about the payout.
+4. Turn off the network and reload. The page still opens, with your payouts.
+
+The page can't see your records, but the web host sees visitors' IP addresses, as any web host does. An infected computer or a harmful browser extension can read what is on screen.
 
 ## Run it
 
@@ -24,7 +50,21 @@ npm run test:all
 | --- | --- |
 | `npm run check` | Types |
 | `npm test` | Small parts on their own, and the security headers |
-| `npm run test:page` | The built page in Chrome, Firefox and Safari, at 1280 and 390 pixels wide |
+| `npm run test:page` | The built page in Chromium, Firefox and WebKit (Safari's engine), at 1280 and 390 pixels wide |
+
+What the tests cover:
+
+| Part | Examples |
+| --- | --- |
+| Privacy | Every page test fails on a request to another address or one that carries payout data |
+| Money | Rounding, fees larger than the payout, currencies without decimals, weekend and missing rates |
+| Import | Duplicates, broken files, decimal commas, unclear dates, 10,000 rows, cells that hold HTML |
+| Tax | A worked example, birth years, pension, the state tax limit |
+| Recovery | Back up, clear the browser, restore, compare every row. Changed files and wrong passphrases fail safely |
+| Offline | The server is switched off, and the page still opens, saves and converts |
+| Accessibility | axe on every page and dialog (WCAG 2.2 AA rules), keyboard-only use, no sideways scrolling at 320 pixels |
+
+Automatic checks find only part of the accessibility problems.
 
 ## Exchange rates
 
@@ -36,9 +76,14 @@ npm run rates
 
 Source: Sveriges Riksbank. The rates are indicative only, and this project has no connection to Riksbanken.
 
-## Before you share it
+## Publishing
 
-Fill in your name and email in [src/owner.ts](src/owner.ts). A postal address is optional. Until then, the page "About and legal" says that the contact details are missing.
+The site is plain files, so any static host that reads a `_headers` file works. On Cloudflare Pages:
+
+1. Fill in the name and email in [src/owner.ts](src/owner.ts). They are shown under "About and legal".
+2. Connect the repository, with `npm run build` as the build command and `dist` as the output folder.
+3. In the repository's settings, under Actions, allow workflows to read and write, so the rate job can save new rates.
+4. Use an address of its own, not a folder on another site. Pages on the same address can read each other's storage.
 
 ## Links to Skatteverket
 

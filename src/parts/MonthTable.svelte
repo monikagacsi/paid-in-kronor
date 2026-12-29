@@ -7,13 +7,15 @@
   type Props = {
     payouts: Payout[]
     total: number
+    /** What the table holds, for screen readers. */
+    name: string
     label: string
     openId: string | null
     onedit: (payout: Payout) => void
     onbank: (payout: Payout) => void
     ondelete: (payout: Payout) => void
   }
-  let { payouts, total, label, openId = $bindable(), onedit, onbank, ondelete }: Props = $props()
+  let { payouts, total, name, label, openId = $bindable(), onedit, onbank, ondelete }: Props = $props()
 
   function rateFrom({ rate, bankOre, date }: Payout): string {
     if (bankOre !== undefined) return 'Your bank'
@@ -24,7 +26,7 @@
 </script>
 
 <!-- The roles are written out because the phone layout would otherwise stop screen readers from seeing a table. -->
-<table class="table payouts" role="table" aria-colcount="7">
+<table class="table payouts" role="table" aria-label={name} aria-colcount="7">
   <thead role="rowgroup">
     <tr role="row">
       <th role="columnheader" aria-colindex="1" scope="col" class="date">Paid</th>

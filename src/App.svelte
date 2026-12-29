@@ -62,12 +62,30 @@
   })
   const spoken = $derived(isYear(period) ? period : monthName(Number(period.slice(5))))
   const paidYears = $derived([...new Set(log.payouts.map(({ date }) => date.slice(0, 4)))].sort().reverse())
+  const title = $derived.by(() => {
+    if (page === 'about') return 'About and legal'
+    if (log.state === 'locked') return 'Locked'
+    if (page !== 'payouts') return { import: 'Import', tax: 'Tax', pay: 'Pay and declare', backup: 'Backup and lock' }[page]
+    return log.payouts.length ? periodTitle(period) : ''
+  })
+  $effect(() => {
+    document.title = title ? `${title} – Paid in Kronor` : 'Paid in Kronor'
+  })
   const totalLabel = $derived(`Total for ${spoken}`)
 
   async function focus(...ids: string[]) {
     await tick()
     const target = ids.map((id) => document.getElementById(id)).find((element) => element) ?? document.querySelector('h1')
     target?.focus()
+  }
+
+  function skip(event: MouseEvent) {
+    event.preventDefault()
+    const main = document.getElementById('main')!
+    // Only for this moment. Otherwise a click in Safari would move the focus here, and the new heading wouldn't be read.
+    main.tabIndex = -1
+    main.focus()
+    main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true })
   }
 
   async function periodChanged() {
@@ -230,9 +248,11 @@
 
 <svelte:window onhashchange={periodChanged} />
 
+<!-- The address after # says which page is open, so this link moves the focus and leaves the address alone. -->
+<a class="skip" href="#main" onclick={skip}>Skip to content</a>
 <Header {log} {page} onbackup={() => openForm('backup', 'header-backup')} />
 
-<main>
+<main id="main">
   <div role="status" class="notice">
     {#if notice}
       {const { title, text, undo: deleted, undoImport: added, backup } = $derived(notice)}
@@ -299,11 +319,12 @@
     </div>
 
     {#if isYear(period)}
-      <YearTable months={monthsToShow(period, localToday(), inPeriod.map(({ date }) => date))} payouts={inPeriod} label={totalLabel} />
+      <YearTable months={monthsToShow(period, localToday(), inPeriod.map(({ date }) => date))} payouts={inPeriod} name="Payouts in {period}, by month" label={totalLabel} />
     {:else if inPeriod.length}
       <MonthTable
         payouts={inPeriod}
         total={total.ore}
+        name="Payouts in {periodTitle(period)}"
         label={totalLabel}
         bind:openId
         onedit={(payout) => (form = { kind: 'edit', payout })}

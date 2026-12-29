@@ -2,7 +2,7 @@
   import { formatAmount, monthName } from '../lib/format.ts'
   import { totalSek, type Payout } from '../lib/payout.ts'
 
-  let { months, payouts, label }: { months: string[]; payouts: Payout[]; label: string } = $props()
+  let { months, payouts, name, label }: { months: string[]; payouts: Payout[]; name: string; label: string } = $props()
 
   const rows = $derived(
     months.map((month) => {
@@ -17,7 +17,7 @@
   {count}{#if withoutRate}<span class="quiet">, {withoutRate} without a rate</span>{/if}
 {/snippet}
 
-<table class="table" role="table">
+<table class="table" role="table" aria-label={name}>
   <thead role="rowgroup">
     <tr role="row">
       <th role="columnheader" scope="col">Month</th>

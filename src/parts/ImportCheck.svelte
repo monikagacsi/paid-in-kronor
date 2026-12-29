@@ -312,7 +312,7 @@
     {#if toAdd.length}
       {#snippet from(part: Part)}{#if header(part) !== null}<span class="quiet">from “{header(part)}”</span>{:else}<span class="quiet">not in the file</span>{/if}{/snippet}
       {#snippet label(part: Part, text: string)}<span class="phone quiet">{text}{header(part) === null ? '' : `, from “${header(part)}”`}</span>{/snippet}
-      <table class="table" role="table">
+      <table class="table" role="table" aria-label="Payouts in the file">
         <thead role="rowgroup">
           <tr role="row">
             <th role="columnheader" scope="col"><strong>Date paid</strong><br />{@render from('date')}</th>
