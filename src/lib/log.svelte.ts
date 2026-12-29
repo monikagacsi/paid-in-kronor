@@ -1,5 +1,6 @@
 import type { Backup } from './backup.ts'
 import { localToday } from './dates.ts'
+import type { Setup, Setups } from './import.ts'
 import { fillMissingRates, type Entry, type Payout } from './payout.ts'
 import { readRateFile, type RateFile } from './rates.ts'
 import { Locked, Storage, type Contents } from './storage.ts'
@@ -13,6 +14,8 @@ export class Log {
   notBackedUp = $state(0)
   lastBackup = $state<string>()
   hasLock = $state(false)
+  /** What is remembered about each platform's files. */
+  setups = $state.raw<Setups>({})
   /** The only thing known about a locked log. */
   lockedCount = $state(0)
   /** Whether the browser has promised not to clear the payouts by itself. */
@@ -47,12 +50,13 @@ export class Log {
   }
 
   async #refresh() {
-    const { payouts, nextNumber, notBackedUp, lastBackup, hasLock }: Contents = await this.#storage.read()
+    const { payouts, nextNumber, notBackedUp, lastBackup, platforms, hasLock }: Contents = await this.#storage.read()
     this.payouts = payouts
     this.#nextNumber = nextNumber
     this.notBackedUp = notBackedUp.length
     this.lastBackup = lastBackup
     this.hasLock = hasLock
+    this.setups = platforms
   }
 
   async #loadRates() {
@@ -84,26 +88,36 @@ export class Log {
     if (!this.lasting) navigator.storage?.persist().then((lasting) => (this.lasting = lasting), () => {})
   }
 
+  #new = (entry: Entry) => ({ ...entry, id: crypto.randomUUID(), recorded: localToday() })
+
   async add(entry: Entry): Promise<Payout> {
-    const saved = await this.#storage.add({ ...entry, id: crypto.randomUUID(), recorded: localToday() })
+    const [saved] = await this.#storage.add([this.#new(entry)])
+    await this.#changed()
+    this.#askToKeep()
+    return saved!
+  }
+
+  /** Saves a whole import, or nothing of it, and remembers how the platform's files look. */
+  async addImport(entries: Entry[], platform: string, setup: Setup): Promise<Payout[]> {
+    const saved = await this.#storage.add(entries.map(this.#new), { [platform]: setup })
     await this.#changed()
     this.#askToKeep()
     return saved
   }
 
-  /** Saves a changed payout, or brings a deleted one back. */
-  async put(payout: Payout) {
-    await this.#storage.put([payout])
+  /** Saves changed payouts, or brings deleted ones back. */
+  async put(...payouts: Payout[]) {
+    await this.#storage.put(payouts)
     await this.#changed()
   }
 
-  async remove(payout: Payout) {
-    await this.#storage.remove(payout.id)
+  async remove(...payouts: Payout[]) {
+    await this.#storage.remove(payouts.map(({ id }) => id))
     await this.#changed()
   }
 
   /** What goes into a backup file made now. */
-  snapshot = (): Backup => ({ savedOn: localToday(), nextNumber: this.#nextNumber, payouts: this.payouts })
+  snapshot = (): Backup => ({ savedOn: localToday(), nextNumber: this.#nextNumber, payouts: this.payouts, platforms: this.setups })
 
   async markBackedUp(backup: Backup) {
     await this.#storage.markBackedUp(backup)

@@ -70,7 +70,7 @@
                 <div>
                   {#if payout.note}<p>{payout.note}</p>{/if}
                   {#if payout.original}<p class="quiet">Original saved in {payout.original}</p>{/if}
-                  <p class="quiet small">No. {payout.number}, entered {formatDate(payout.recorded, 'long')}</p>
+                  <p class="quiet small">No. {payout.number}, entered {formatDate(payout.recorded, 'long')}{#if payout.imported}, from {payout.imported.file}{/if}</p>
                 </div>
                 <div class="buttons">
                   {#if payout.currency !== 'SEK'}

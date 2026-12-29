@@ -2,7 +2,7 @@
 
 A free web page where freelancers record payouts from any platform and see them in SEK. Payout data stays on the user's own device, and there is no login.
 
-**Status:** early build. You can add, change and delete payouts and see them by month and year. You can save an encrypted backup, restore it, and lock the page with a passphrase.
+**Status:** early build. You can add, change and delete payouts and see them by month and year. You can import a CSV file from any platform and undo the import. You can save an encrypted backup, restore it, and lock the page with a passphrase.
 
 ## Run it
 
@@ -46,4 +46,4 @@ The watcher is in [tests/page/privacy-guard.ts](tests/page/privacy-guard.ts), an
 
 ## Licence
 
-[MIT](LICENSE). The fonts have [their own licences](public/licences).
+[MIT](LICENSE). The fonts and Papa Parse, which reads the CSV files, have [their own licences](public/licences).

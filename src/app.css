@@ -109,6 +109,14 @@ textarea {
   cursor: pointer;
 }
 
+a.button {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+
 .button:hover {
   border-color: var(--ink);
 }

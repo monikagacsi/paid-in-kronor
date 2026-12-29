@@ -9,6 +9,7 @@
   import BankForm from './parts/BankForm.svelte'
   import Header from './parts/Header.svelte'
   import Icon from './parts/Icon.svelte'
+  import ImportPage from './parts/ImportPage.svelte'
   import LockDialogs from './parts/LockDialogs.svelte'
   import MonthTable from './parts/MonthTable.svelte'
   import PayoutForm from './parts/PayoutForm.svelte'
@@ -25,13 +26,13 @@
   let platform = $state('')
   let openId = $state<string | null>(null)
   // Raw, because the browser can't save an object that Svelte is tracking.
-  type Form = { kind: 'add' } | { kind: 'edit' | 'bank'; payout: Payout } | { kind: 'backup' | 'restore' | 'lock' | 'unlock' | 'delete'; button: string }
+  type Form = { kind: 'add'; button?: string } | { kind: 'edit' | 'bank'; payout: Payout } | { kind: 'backup' | 'restore' | 'lock' | 'unlock' | 'delete'; button: string }
   let form = $state.raw<Form | null>(null)
-  let notice = $state.raw<{ title: string; text: string; undo?: Payout; backup?: true } | null>(null)
+  let notice = $state.raw<{ title: string; text: string; undo?: Payout[]; undoImport?: Payout[]; backup?: true } | null>(null)
 
   /** From this many payouts on, a reminder stands above the table. */
   const REMIND_AT = 25
-  const page = $derived(hash === '#backup' ? 'backup' : 'payouts')
+  const page = $derived(hash === '#backup' ? 'backup' : hash === '#import' ? 'import' : 'payouts')
 
   const countPlatforms = (payouts: Payout[]) => new Set(payouts.map((payout) => payout.platform)).size
   const newest = $derived(log.payouts.reduce((last, { date }) => (date > last ? date : last), ''))
@@ -72,7 +73,7 @@
   function show(payout: Payout) {
     if (platform && platform !== payout.platform) platform = ''
     const month = payout.date.slice(0, 7)
-    if (month !== period) location.hash = hash = `#${month}`
+    if (month !== period || page !== 'payouts') location.hash = hash = `#${month}`
     openId = payout.id
   }
 
@@ -85,8 +86,8 @@
   }
 
   async function edit(previous: Payout, entry: Entry) {
-    const { id, number, recorded } = previous
-    const payout = { ...entry, id, number, recorded }
+    const { id, number, recorded, imported } = previous
+    const payout = { ...entry, id, number, recorded, ...(imported ? { imported } : {}) }
     const moves = !payout.date.startsWith(period)
     await log.put(payout)
     notice = null
@@ -105,7 +106,7 @@
 
   async function closeForm() {
     if (!form) return
-    const back = 'button' in form ? form.button : form.kind === 'add' ? 'add' : `${form.kind}-${form.payout.id}`
+    const back = 'payout' in form ? `${form.kind}-${form.payout.id}` : (form.button ?? 'add')
     form = null
     await focus(back)
   }
@@ -113,7 +114,7 @@
   async function remove(payout: Payout) {
     try {
       await log.remove(payout)
-      notice = { title: 'Payout deleted', text: describe(payout), undo: payout }
+      notice = { title: 'Payout deleted', text: describe(payout), undo: [payout] }
       await focus('undo')
     } catch {
       notice = notSaved('The payout wasn’t deleted')
@@ -132,7 +133,7 @@
   }
 
   async function backedUp(count: number) {
-    const back = form && 'button' in form ? form.button : 'add'
+    const back = (form && 'button' in form && form.button) || 'add'
     notice = { title: count === 1 ? 'Your payout is backed up' : `${countPayouts(count)} are backed up`, text: 'You need the file and its passphrase to restore it.' }
     form = null
     await focus(back)
@@ -153,14 +154,37 @@
     await focus(deleted ? '' : 'lock')
   }
 
-  async function undo(payout: Payout) {
+  async function undo(payouts: Payout[]) {
     try {
-      await log.put(payout)
+      await log.put(...payouts)
       notice = null
-      show(payout)
-      await focus(`row-${payout.id}`)
+      show(payouts[0]!)
+      await focus(`row-${payouts[0]!.id}`)
     } catch {
-      notice = notSaved('The payout wasn’t brought back')
+      notice = notSaved(payouts.length === 1 ? 'The payout wasn’t brought back' : 'The payouts weren’t brought back')
+    }
+  }
+
+  async function imported(payouts: Payout[]) {
+    const { platform: from, imported } = payouts[0]!
+    platform = ''
+    // The newest month of the import, with every row closed.
+    location.hash = hash = `#${payouts.reduce((last, { date }) => (date > last ? date : last), '').slice(0, 7)}`
+    openId = null
+    notice = { title: `${countPayouts(payouts.length)} added`, text: `From ${imported!.file}, ${from}.`, undoImport: payouts }
+    scrollTo(0, 0)
+    await focus('undo-import')
+  }
+
+  async function undoImport(id: string) {
+    // As they are now, so that undoing the undo also brings later changes back.
+    const payouts = log.payouts.filter(({ imported }) => imported?.id === id)
+    try {
+      await log.remove(...payouts)
+      notice = { title: `${countPayouts(payouts.length)} removed`, text: `The import of ${payouts[0]?.imported?.file ?? 'the file'} is undone.`, undo: payouts }
+      await focus('undo')
+    } catch {
+      notice = notSaved('The import wasn’t undone')
     }
   }
 
@@ -177,10 +201,11 @@
 <main>
   <div role="status" class="notice">
     {#if notice}
-      {const { title, text, undo: deleted, backup } = $derived(notice)}
+      {const { title, text, undo: deleted, undoImport: added, backup } = $derived(notice)}
       <div class="message">
         <p><strong>{title}</strong><br />{text}</p>
-        {#if deleted}<button id="undo" type="button" class="button" onclick={() => undo(deleted)}>Undo</button>{/if}
+        {#if added}<button id="undo-import" type="button" class="button" onclick={() => undoImport(added[0]!.imported!.id)}>Undo import</button>{/if}
+        {#if deleted?.length}<button id="undo" type="button" class="button" onclick={() => undo(deleted)}>Undo</button>{/if}
         {#if backup}<button id="notice-backup" type="button" class="button main" onclick={() => openForm('backup', 'notice-backup')}>Save a backup</button>{/if}
       </div>
     {/if}
@@ -190,6 +215,8 @@
     <Unlock {log} onopen={() => focus()} onrestore={() => openForm('restore', 'restore')} ondelete={() => openForm('delete', 'delete')} />
   {:else if log.state === 'ready' && page === 'backup'}
     <BackupPage {log} onopen={openForm} />
+  {:else if log.state === 'ready' && page === 'import'}
+    <ImportPage {log} ondone={imported} onundo={undoImport} onbyhand={(button) => (form = { kind: 'add', button })} />
   {:else if log.state !== 'opening' && !log.payouts.length}
     <Start canSave={log.state === 'ready'} onadd={() => (form = { kind: 'add' })} onrestore={() => openForm('restore', 'restore')} />
   {:else if log.state === 'ready'}

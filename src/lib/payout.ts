@@ -21,6 +21,8 @@ export type Payout = {
   note: string
   /** Where the platform's own document is saved. */
   original: string
+  /** The import it came with. */
+  imported?: { id: string; file: string }
 }
 
 /** What the user enters. The rest is filled in when it is saved. */

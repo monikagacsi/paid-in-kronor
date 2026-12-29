@@ -1,10 +1,11 @@
 import { fromBase64, makeKey, newSalt, NONCE_BYTES, open, SALT_BYTES, seal, toBase64 } from './crypto.ts'
 import { isDate } from './dates.ts'
+import { PARTS, type Setups } from './import.ts'
 import { isRate } from './money.ts'
 import type { Payout } from './payout.ts'
 import type { NoRateReason, Rate } from './rates.ts'
 
-export type Backup = { savedOn: string; nextNumber: number; payouts: Payout[] }
+export type Backup = { savedOn: string; nextNumber: number; payouts: Payout[]; platforms?: Setups }
 
 export type BackupProblemKind = 'not a backup' | 'newer version' | 'did not open' | 'damaged'
 export class BackupProblem extends Error {
@@ -93,18 +94,29 @@ function isRateOf(rate: unknown, currency: string): rate is Rate {
 
 function isPayout(value: unknown): value is Payout {
   if (!isObject(value)) return false
-  const { id, number, recorded, date, platform, currency, earned, fee, rate, bankOre, note, original } = value
+  const { id, number, recorded, date, platform, currency, earned, fee, rate, bankOre, note, original, imported } = value
   return (
     isText(id) && id !== '' && isWhole(number) && number > 0 && isText(recorded) && isDate(recorded) && isText(date) && isDate(date) &&
     isText(platform) && platform !== '' && isText(currency) && /^[A-Z]{3}$/.test(currency) && isWhole(earned) && isWhole(fee) &&
-    isRateOf(rate, currency) && (bankOre === undefined || isWhole(bankOre)) && isText(note) && isText(original)
+    isRateOf(rate, currency) && (bankOre === undefined || isWhole(bankOre)) && isText(note) && isText(original) &&
+    (imported === undefined || (isObject(imported) && isText(imported.id) && isText(imported.file)))
+  )
+}
+
+function isSetup(value: unknown): boolean {
+  if (!isObject(value) || !isObject(value.columns) || !isObject(value.currencies)) return false
+  const { columns, currencies, dateOrder } = value
+  return (
+    PARTS.every((part) => columns[part] === null || isText(columns[part])) && (dateOrder === undefined || dateOrder === 'dmy' || dateOrder === 'mdy') &&
+    Object.values(currencies).every((currency) => isText(currency) && /^[A-Z]{3}$/.test(currency))
   )
 }
 
 /** One thing out of place refuses the whole backup, so no half-right log can replace a good one. */
 function isBackup(value: unknown): value is Backup {
   if (!isObject(value) || !isText(value.savedOn) || !isDate(value.savedOn) || !isWhole(value.nextNumber)) return false
-  const { payouts, nextNumber } = value
+  const { payouts, nextNumber, platforms } = value
+  if (platforms !== undefined && !(isObject(platforms) && Object.values(platforms).every(isSetup))) return false
   if (!Array.isArray(payouts) || !payouts.every(isPayout)) return false
   const unique = (values: unknown[]) => new Set(values).size === values.length
   return unique(payouts.map(({ id }) => id)) && unique(payouts.map(({ number }) => number)) && payouts.every(({ number }) => number < nextNumber)
@@ -112,9 +124,9 @@ function isBackup(value: unknown): value is Backup {
 
 /** A payout's contents as one text, whatever order its parts were saved in. */
 const contentsOf = (payout: Payout): string => {
-  const { id, number, recorded, date, platform, currency, earned, fee, rate, bankOre, note, original } = payout
+  const { id, number, recorded, date, platform, currency, earned, fee, rate, bankOre, note, original, imported } = payout
   const { from, ...details } = rate
-  return JSON.stringify([id, number, recorded, date, platform, currency, earned, fee, from, Object.entries(details).sort(), bankOre, note, original])
+  return JSON.stringify([id, number, recorded, date, platform, currency, earned, fee, from, Object.entries(details).sort(), bankOre, note, original, imported?.id, imported?.file])
 }
 
 /** The payouts that `kept` doesn't hold exactly as they are. */

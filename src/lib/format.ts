@@ -32,5 +32,5 @@ export function formatDate(date: string, style: 'full' | 'long' | 'short' | 'day
   return style === 'day' ? `${weekday.slice(0, 3)} ${short}` : short
 }
 
-/** "1 payout" or "5 payouts". */
-export const countPayouts = (count: number): string => `${count} ${count === 1 ? 'payout' : 'payouts'}`
+/** "1 payout" or "10,000 payouts". */
+export const countPayouts = (count: number): string => `${withThousands(String(count))} ${count === 1 ? 'payout' : 'payouts'}`

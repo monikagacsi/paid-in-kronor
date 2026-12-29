@@ -62,6 +62,15 @@ test('contents that make no sense are refused as a whole', async () => {
   expect(await problem(await saveBackup({ ...backup, nextNumber: 5 }, pass))).toBe('damaged')
 })
 
+test('what was imported, and what is remembered about a platform, comes back too', async () => {
+  const setup = { columns: { date: 'Paid', note: null, earned: 'Gross', fee: null, currency: null }, dateOrder: 'dmy' as const, currencies: { '': 'USD' } }
+  const more = { ...backup, payouts: [{ ...payouts[0]!, imported: { id: 'x', file: 'february.csv' } }], platforms: { Agency: setup } }
+  expect(await openBackup(await saveBackup(more, pass), pass)).toEqual(more)
+  expect(await problem(await saveBackup({ ...more, platforms: { Agency: { ...setup, dateOrder: 'ymd' as 'dmy' } } }, pass))).toBe('damaged')
+  expect(await problem(await saveBackup({ ...more, platforms: { Agency: { ...setup, columns: { date: 5 } as never } } }, pass))).toBe('damaged')
+  expect(await problem(await saveBackup({ ...backup, payouts: [{ ...payouts[0]!, imported: { id: 1 } as never }] }, pass))).toBe('damaged')
+})
+
 test('tells which payouts a restore would lose', () => {
   const [a, b, c] = payouts as [Payout, Payout, Payout, Payout]
   expect(missingFrom(backup.payouts, [structuredClone(a), { ...b, note: 'changed' }, { ...c, id: 'new' }]).map(({ id }) => id)).toEqual(['b', 'new'])

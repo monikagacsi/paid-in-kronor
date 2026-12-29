@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte'
   import { isDate, localToday } from '../lib/dates.ts'
-  import { emptyFields, fieldsOf, OTHER, readForm } from '../lib/form.ts'
+  import { emptyFields, fieldsOf, OTHER, readForm, type Fields } from '../lib/form.ts'
   import { formatDate } from '../lib/format.ts'
   import type { Log } from '../lib/log.svelte.ts'
   import type { Entry, Payout } from '../lib/payout.ts'
@@ -10,13 +10,13 @@
   import Icon from './Icon.svelte'
   import Sum from './Sum.svelte'
 
-  type Props = { log: Log; previous?: Payout | undefined; onsave: (entry: Entry) => Promise<void>; onclose: () => void }
-  let { log, previous, onsave, onclose }: Props = $props()
+  type Props = { log: Log; previous?: Payout | undefined; fix?: { fields: Fields; title: string } | undefined; onsave: (entry: Entry) => Promise<void>; onclose: () => void }
+  let { log, previous, fix, onsave, onclose }: Props = $props()
 
   const uid = $props.id()
   const today = localToday()
-  const fields = $state(untrack(() => (previous ? fieldsOf(previous) : emptyFields(today, log.latest))))
-  let showNote = $state(untrack(() => Boolean(previous?.note || previous?.original)))
+  const fields = $state(untrack(() => (fix?.fields ?? (previous ? fieldsOf(previous) : emptyFields(today, log.latest)))))
+  let showNote = $state(untrack(() => Boolean(previous?.note || previous?.original || fix?.fields.note)))
   let tried = $state(false)
   let failed = $state(false)
   let saving = false
@@ -80,7 +80,7 @@
   }
 </script>
 
-<Dialog title={previous ? 'Edit payout' : 'Add payout'} {onclose}>
+<Dialog title={fix?.title ?? (previous ? 'Edit payout' : 'Add payout')} {onclose}>
   <form bind:this={form} onsubmit={submit} novalidate>
     <Field label="Platform" name="platform" list="{uid}-platforms" maxlength={80} bind:value={fields.platform} error={errors.platform} />
     <datalist id="{uid}-platforms">
@@ -156,8 +156,8 @@
       {#if failed}
         <p class="message" role="alert"><span><strong>This wasn’t saved</strong><br />The browser may be out of space. What you typed is still here.</span></p>
       {/if}
-      <button type="submit" class="button main">{waits ? 'Save without a rate' : previous ? 'Save changes' : 'Add payout'}</button>
-      <p class="quiet small">Stored on this device only</p>
+      <button type="submit" class="button main">{fix ? 'Use this payout' : waits ? 'Save without a rate' : previous ? 'Save changes' : 'Add payout'}</button>
+      <p class="quiet small">{fix ? 'Saved when you add the import' : 'Stored on this device only'}</p>
     </div>
   </form>
 </Dialog>

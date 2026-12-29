@@ -1,5 +1,6 @@
 import { missingFrom, type Backup } from './backup.ts'
 import { makeKey, newSalt, open, seal, type Sealed } from './crypto.ts'
+import type { Setups } from './import.ts'
 import type { Payout } from './payout.ts'
 
 // Everything is kept in this browser's own IndexedDB. Nothing here can reach the network.
@@ -16,16 +17,19 @@ type Settings = {
   /** Ids of payouts added or changed since the last backup. Missing means all of them. */
   notBackedUp?: string[]
   lastBackup?: string
+  /** What is remembered about each platform's files. Encrypted with the lock on. */
+  platforms?: Setups | Sealed
   /** `check` opens only with the right passphrase. */
   lock?: { salt: Salt; check: Sealed }
 }
 type Key = { key: CryptoKey; salt: Salt }
 
-export type Contents = { payouts: Payout[]; nextNumber: number; notBackedUp: string[]; lastBackup: string | undefined; hasLock: boolean }
+export type Contents = { payouts: Payout[]; nextNumber: number; notBackedUp: string[]; lastBackup: string | undefined; platforms: Setups; hasLock: boolean }
 
 export class Locked extends Error {}
 
 const CHECK = 'lock'
+const PLATFORMS = 'platforms'
 const same = (a: Salt, b: Salt) => a.length === b.length && a.every((byte, i) => byte === b[i])
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -90,6 +94,12 @@ export class Storage {
 
   #seal = async (payout: Payout, key = this.#key): Promise<Row> => (key ? { id: payout.id, ...(await seal(key.key, JSON.stringify(payout), payout.id)) } : payout)
 
+  #sealSetups = async (platforms: Setups, key = this.#key): Promise<Setups | Sealed> => (key ? seal(key.key, JSON.stringify(platforms), PLATFORMS) : platforms)
+
+  async #setups({ platforms = {} }: Settings): Promise<Setups> {
+    return platforms.nonce instanceof Uint8Array ? JSON.parse(await open(this.#key!.key, platforms as Sealed, PLATFORMS)) : (platforms as Setups)
+  }
+
   async #contents(): Promise<Contents> {
     const { rows, settings } = await this.#rows()
     this.#checkKey(settings)
@@ -100,6 +110,7 @@ export class Storage {
       nextNumber: settings.nextNumber ?? 1,
       notBackedUp: settings.notBackedUp ?? rows.map(({ id }) => id),
       lastBackup: settings.lastBackup,
+      platforms: await this.#setups(settings),
       hasLock: Boolean(settings.lock),
     }
   }
@@ -130,16 +141,21 @@ export class Storage {
     return Boolean(key)
   }
 
-  /** Saves a new payout and gives it the next running number, both or neither. */
-  add(payout: Omit<Payout, 'number'>): Promise<Payout> {
+  /**
+   * Saves new payouts with the next running numbers, all or none. An import also saves what to remember about
+   * its platform.
+   */
+  add(added: Omit<Payout, 'number'>[], remember?: Setups): Promise<Payout[]> {
     return this.#alone(async () => {
       const { nextNumber, notBackedUp } = await this.#settings()
-      const saved: Payout = { ...payout, number: nextNumber }
-      const row = await this.#seal(saved)
+      const saved = added.map((payout, i): Payout => ({ ...payout, number: nextNumber + i }))
+      const rows = await Promise.all(saved.map((payout) => this.#seal(payout)))
+      const setups = remember && (await this.#sealSetups({ ...(await this.#setups((await this.#rows()).settings)), ...remember }))
       await this.#write((payouts, settings) => {
-        payouts.put(row)
-        settings.put(nextNumber + 1, 'nextNumber')
-        settings.put([...notBackedUp, saved.id], 'notBackedUp')
+        for (const row of rows) payouts.put(row)
+        settings.put(nextNumber + saved.length, 'nextNumber')
+        settings.put([...notBackedUp, ...saved.map(({ id }) => id)], 'notBackedUp')
+        if (setups) settings.put(setups, PLATFORMS)
       })
       return saved
     })
@@ -156,12 +172,13 @@ export class Storage {
     })
   }
 
-  remove(id: string): Promise<void> {
+  remove(ids: string[]): Promise<void> {
     return this.#alone(async () => {
       const { notBackedUp } = await this.#settings()
       await this.#write((payouts, settings) => {
-        payouts.delete(id)
-        settings.put(notBackedUp.filter((other) => other !== id), 'notBackedUp')
+        for (const id of ids) payouts.delete(id)
+        const gone = new Set(ids)
+        settings.put(notBackedUp.filter((id) => !gone.has(id)), 'notBackedUp')
       })
     })
   }
@@ -185,12 +202,14 @@ export class Storage {
       const dropLock = Boolean(before.lock) && !this.#key
       if (!dropLock) this.#checkKey(before)
       const rows = await Promise.all(backup.payouts.map((payout) => this.#seal(payout)))
+      const setups = await this.#sealSetups(backup.platforms ?? {})
       await this.#write((payouts, settings) => {
         payouts.clear()
         for (const row of rows) payouts.put(row)
         // A number that was used here isn't used again, even if its payout is gone.
         settings.put(Math.max(backup.nextNumber, before.nextNumber ?? 1), 'nextNumber')
         settings.put([], 'notBackedUp')
+        settings.put(setups, PLATFORMS)
         settings.put(backup.savedOn, 'lastBackup')
         if (dropLock) settings.delete('lock')
       })
@@ -200,13 +219,15 @@ export class Storage {
   /** Encrypts every payout with a new key, in one change. */
   lock(passphrase: string): Promise<void> {
     return this.#alone(async () => {
-      const { payouts: all } = await this.#contents()
+      const { payouts: all, platforms } = await this.#contents()
       const salt = newSalt()
       const key: Key = { key: await makeKey(passphrase, salt), salt }
       const lock = { salt, check: await seal(key.key, CHECK, CHECK) }
       const rows = await Promise.all(all.map((payout) => this.#seal(payout, key)))
+      const setups = await this.#sealSetups(platforms, key)
       await this.#write((payouts, settings) => {
         for (const row of rows) payouts.put(row)
+        settings.put(setups, PLATFORMS)
         settings.put(lock, 'lock')
       })
       this.#key = key
@@ -217,9 +238,10 @@ export class Storage {
   removeLock(passphrase: string): Promise<boolean> {
     return this.#alone(async () => {
       if (!(await this.#keyFor(passphrase))) return false
-      const { payouts: all } = await this.#contents()
+      const { payouts: all, platforms } = await this.#contents()
       await this.#write((payouts, settings) => {
         for (const payout of all) payouts.put(payout)
+        settings.put(platforms, PLATFORMS)
         settings.delete('lock')
       })
       this.#key = null

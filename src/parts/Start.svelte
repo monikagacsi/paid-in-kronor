@@ -9,7 +9,7 @@
     <h1 tabindex="-1">Keep track of what every platform pays you, in SEK</h1>
     <p class="lead">Add a payout and see it in kronor, with the rate and where it came from.</p>
     {#if canSave}
-      <div class="buttons"><button id="add" type="button" class="button main" onclick={onadd}>Add your first payout</button></div>
+      <div class="buttons"><button id="add" type="button" class="button main" onclick={onadd}>Add your first payout</button><a class="button" href="#import">Import a file</a></div>
       <p>Been here before? <button id="restore" type="button" class="link" onclick={onrestore}>Restore a backup</button></p>
     {:else}
       <div class="message" role="alert">
