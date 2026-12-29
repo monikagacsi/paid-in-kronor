@@ -3,6 +3,7 @@
   import { BackupProblem, missingFrom, openBackup, type Backup, type BackupProblemKind } from '../lib/backup.ts'
   import { countPayouts, formatDate } from '../lib/format.ts'
   import type { Log } from '../lib/log.svelte.ts'
+  import { isEmptyTax, noTax } from '../lib/tax.ts'
   import Dialog from './Dialog.svelte'
   import Field from './Field.svelte'
   import Problem from './Problem.svelte'
@@ -21,6 +22,8 @@
 
   const locked = $derived(log.state === 'locked')
   const lost = $derived(backup ? missingFrom(backup.payouts, log.payouts).length : 0)
+
+  const losesTax = $derived(backup && !isEmptyTax(log.tax) && JSON.stringify(backup.tax ?? noTax) !== JSON.stringify(log.tax))
 
   const TITLES = {
     'no file': 'Choose the backup file first',
@@ -46,7 +49,7 @@
     await tick()
     if (problem) form?.querySelector<HTMLElement>(problem === 'did not open' ? '[name=passphrase]' : '[type=file]')?.focus()
     // Nothing to replace, so there is nothing to ask.
-    else if (!locked && !log.payouts.length) await restore()
+    else if (!locked && !log.payouts.length && !losesTax) await restore()
     else confirm?.focus()
   }
 
@@ -102,10 +105,11 @@
           {/if}
         </p>
       {/if}
+      {#if losesTax}<p>Your tax details here are different, and are replaced too.</p>{/if}
       {#if failed}<Problem title="The backup wasn’t restored">Nothing was changed. The browser may be out of space.</Problem>{/if}
       <div class="buttons">
         <button bind:this={confirm} type="button" class="button main" onclick={restore}>
-          {locked ? 'Replace the locked log' : log.payouts.length ? `Replace ${countPayouts(log.payouts.length)}` : 'Try again'}
+          {locked ? 'Replace the locked log' : log.payouts.length ? `Replace ${countPayouts(log.payouts.length)}` : losesTax ? 'Replace my tax details' : 'Try again'}
         </button>
         <button type="button" class="button" onclick={onclose}>Cancel</button>
       </div>

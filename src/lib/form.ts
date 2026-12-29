@@ -3,6 +3,7 @@ import { plainAmount } from './format.ts'
 import { decimalsOf, parseAmount, parseRate, type AmountProblem } from './money.ts'
 import type { Entry, Payout, Sum } from './payout.ts'
 import { findRate, type Rate, type RateFile } from './rates.ts'
+import type { Buyer } from './tax.ts'
 
 /** The form as typed. `ownRate` and `bank` are null until the user opens those fields. */
 export type Fields = {
@@ -16,6 +17,8 @@ export type Fields = {
   bank: string | null
   note: string
   original: string
+  /** Empty means the same as for the platform. */
+  buyer: Buyer | ''
 }
 export type Errors = Partial<Record<keyof Fields, string>>
 
@@ -23,7 +26,7 @@ export const OTHER = 'other'
 
 export const emptyFields = (today: string, last?: Payout): Fields => ({
   platform: last?.platform ?? '', date: today, earned: '', fee: '', currency: last?.currency ?? 'USD', otherCurrency: '',
-  ownRate: null, bank: null, note: '', original: '',
+  ownRate: null, bank: null, note: '', original: '', buyer: '',
 })
 
 export const fieldsOf = (payout: Payout): Fields => ({
@@ -37,9 +40,10 @@ export const fieldsOf = (payout: Payout): Fields => ({
   bank: payout.bankOre === undefined ? null : plainAmount(payout.bankOre, 'SEK'),
   note: payout.note,
   original: payout.original,
+  buyer: payout.buyer ?? '',
 })
 
-function explain(problem: AmountProblem, text: string, currency: string, whenEmpty: string): string {
+export function explain(problem: AmountProblem, text: string, currency: string, whenEmpty: string): string {
   switch (problem) {
     case 'empty':
       return whenEmpty
@@ -102,6 +106,6 @@ export function readForm(fields: Fields, { rates, today, platforms, previous }: 
     : { from: 'none', reason: 'rates not loaded' }
 
   const sum: Sum = { currency, earned: earned.minor, fee: fee.minor, rate, ...(bank && !bank.error ? { bankOre: (bank as { ore: number }).ore } : {}) }
-  const entry = errors.platform ? null : { ...sum, date, platform, note: fields.note.trim(), original: fields.original.trim() }
+  const entry = errors.platform ? null : { ...sum, date, platform, note: fields.note.trim(), original: fields.original.trim(), ...(fields.buyer ? { buyer: fields.buyer } : {}) }
   return { errors, sum, entry }
 }

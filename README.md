@@ -2,7 +2,7 @@
 
 A free web page where freelancers record payouts from any platform and see them in SEK. Payout data stays on the user's own device, and there is no login.
 
-**Status:** early build. You can add, change and delete payouts and see them by month and year. You can import a CSV file from any platform and undo the import. You can save an encrypted backup, restore it, and lock the page with a passphrase.
+**Status:** early build. You can add, change and delete payouts and see them by month and year. You can import a CSV file from any platform and undo the import. You can see a rough tax estimate for a Swedish sole trader, for 2026 and 2027. You can save an encrypted backup, restore it, and lock the page with a passphrase.
 
 ## Run it
 

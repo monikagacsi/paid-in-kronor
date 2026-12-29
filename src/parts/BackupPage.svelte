@@ -1,6 +1,7 @@
 <script lang="ts">
   import { countPayouts, formatDate } from '../lib/format.ts'
   import type { Log } from '../lib/log.svelte.ts'
+  import { isEmptyTax } from '../lib/tax.ts'
 
   type Kind = 'backup' | 'restore' | 'lock' | 'unlock' | 'delete'
   let { log, onopen }: { log: Log; onopen: (kind: Kind, button: string) => void } = $props()
@@ -18,12 +19,14 @@
     <p>
       {#if log.notBackedUp}
         <strong>{countPayouts(log.notBackedUp)} {log.notBackedUp === 1 ? 'isn’t' : 'aren’t'} backed up.</strong>
+      {:else if log.taxNotBackedUp}
+        <strong>Your tax details aren’t backed up.</strong>
       {:else if log.payouts.length}
         <strong>Everything is backed up.</strong>
       {/if}
       {#if log.lastBackup}<span>Last backup: {formatDate(log.lastBackup, 'long')}.</span>{:else}<span>There is no backup yet.</span>{/if}
     </p>
-    <p>A backup is one encrypted file with all your payouts. Use it if this browser’s data is lost, or to move to another device.</p>
+    <p>A backup is one encrypted file with all your payouts and tax details. Use it if this browser’s data is lost, or to move to another device.</p>
     <p>
       {#if log.lasting}
         This browser has agreed to keep your payouts until you clear its data yourself.
@@ -32,7 +35,7 @@
       {/if}
     </p>
     <div class="buttons">
-      {#if log.payouts.length}{@render button('backup', 'backup', 'Save a backup', true)}{/if}
+      {#if log.payouts.length || !isEmptyTax(log.tax)}{@render button('backup', 'backup', 'Save a backup', true)}{/if}
       {@render button('restore', 'restore', 'Restore a backup')}
     </div>
   </section>

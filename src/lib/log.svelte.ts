@@ -3,6 +3,7 @@ import { localToday } from './dates.ts'
 import type { Setup, Setups } from './import.ts'
 import { fillMissingRates, type Entry, type Payout } from './payout.ts'
 import { readRateFile, type RateFile } from './rates.ts'
+import { noTax, yearOf, type Tax, type TaxYear } from './tax.ts'
 import { Locked, Storage, type Contents } from './storage.ts'
 
 /** The user's payouts, as shown on the page. Every change is saved first and shown after. */
@@ -16,6 +17,9 @@ export class Log {
   hasLock = $state(false)
   /** What is remembered about each platform's files. */
   setups = $state.raw<Setups>({})
+  /** The answers on the tax page. */
+  tax = $state.raw<Tax>(noTax)
+  taxNotBackedUp = $state(false)
   /** The only thing known about a locked log. */
   lockedCount = $state(0)
   /** Whether the browser has promised not to clear the payouts by itself. */
@@ -50,13 +54,15 @@ export class Log {
   }
 
   async #refresh() {
-    const { payouts, nextNumber, notBackedUp, lastBackup, platforms, hasLock }: Contents = await this.#storage.read()
+    const { payouts, nextNumber, notBackedUp, lastBackup, platforms, tax, taxNotBackedUp, hasLock }: Contents = await this.#storage.read()
     this.payouts = payouts
     this.#nextNumber = nextNumber
     this.notBackedUp = notBackedUp.length
     this.lastBackup = lastBackup
     this.hasLock = hasLock
     this.setups = platforms
+    this.tax = tax
+    this.taxNotBackedUp = taxNotBackedUp
   }
 
   async #loadRates() {
@@ -116,8 +122,17 @@ export class Log {
     await this.#changed()
   }
 
+  async changeTax(change: (tax: Tax) => Tax) {
+    await this.#storage.changeTax(change)
+    await this.#changed()
+    this.#askToKeep()
+  }
+
+  changeTaxYear = (year: string, answers: Partial<TaxYear>) =>
+    this.changeTax((tax) => ({ ...tax, years: { ...tax.years, [year]: { ...yearOf(tax, year), ...answers } } }))
+
   /** What goes into a backup file made now. */
-  snapshot = (): Backup => ({ savedOn: localToday(), nextNumber: this.#nextNumber, payouts: this.payouts, platforms: this.setups })
+  snapshot = (): Backup => ({ savedOn: localToday(), nextNumber: this.#nextNumber, payouts: this.payouts, platforms: this.setups, tax: this.tax })
 
   async markBackedUp(backup: Backup) {
     await this.#storage.markBackedUp(backup)

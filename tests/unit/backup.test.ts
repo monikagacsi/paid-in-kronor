@@ -71,6 +71,20 @@ test('what was imported, and what is remembered about a platform, comes back too
   expect(await problem(await saveBackup({ ...backup, payouts: [{ ...payouts[0]!, imported: { id: 1 } as never }] }, pass))).toBe('damaged')
 })
 
+test('tax details and a payout’s own buyer come back, and odd ones are refused', async () => {
+  const year = { work: 'fa' as const, pension: 'no' as const, salary: 380_000, paid: 12_000, moms: true, rate: '32.40', costs: [{ id: 'c', what: 'Laptop', ore: 349_950 }] }
+  const tax = { born: 1985, years: { '2027': year }, buyers: { Agency: 'eu' as const } }
+  const more = { ...backup, payouts: [{ ...payouts[0]!, buyer: 'sweden' as const }], tax }
+  expect(await openBackup(await saveBackup(more, pass), pass)).toEqual(more)
+  const wrong: object[] = [
+    { tax: { ...tax, born: '1985' } }, { tax: { ...tax, buyers: { Agency: 'mars' } } }, { tax: { ...tax, years: { '2027': { ...year, paid: -1 } } } }, { tax: { ...tax, years: { x: year } } },
+    { tax: { ...tax, years: { '2027': { ...year, rate: 'a lot' } } } }, { tax: { ...tax, years: { '2027': { ...year, costs: [{ id: 'c', what: 'x', ore: 0.5 }] } } } }, { tax: null },
+    { payouts: [{ ...payouts[0]!, buyer: 'mars' }] },
+  ]
+  for (const change of wrong) expect(await problem(await saveBackup({ ...more, ...change } as typeof more, pass)), JSON.stringify(change)).toBe('damaged')
+  expect(missingFrom([payouts[0]!], [{ ...payouts[0]!, buyer: 'eu' }])).toHaveLength(1)
+})
+
 test('tells which payouts a restore would lose', () => {
   const [a, b, c] = payouts as [Payout, Payout, Payout, Payout]
   expect(missingFrom(backup.payouts, [structuredClone(a), { ...b, note: 'changed' }, { ...c, id: 'new' }]).map(({ id }) => id)).toEqual(['b', 'new'])

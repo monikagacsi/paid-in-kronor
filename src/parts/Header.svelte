@@ -2,10 +2,12 @@
   import { countPayouts, formatDate } from '../lib/format.ts'
   import type { Log } from '../lib/log.svelte.ts'
 
-  let { log, page, onbackup }: { log: Log; page: 'payouts' | 'import' | 'backup'; onbackup: () => void } = $props()
+  let { log, page, onbackup }: { log: Log; page: 'payouts' | 'import' | 'tax' | 'backup'; onbackup: () => void } = $props()
 
+  const unsaved = $derived(log.notBackedUp > 0 || log.taxNotBackedUp)
   const status = $derived.by(() => {
     if (log.notBackedUp) return `${countPayouts(log.notBackedUp)} not backed up.`
+    if (log.taxNotBackedUp) return 'Tax details not backed up.'
     return log.payouts.length && log.lastBackup ? `Backed up ${formatDate(log.lastBackup, 'long')}.` : ''
   })
 </script>
@@ -17,14 +19,15 @@
       <nav aria-label="Main">
         <a href="#payouts" aria-current={page === 'payouts' ? 'page' : undefined}>Payouts</a>
         <a href="#import" aria-current={page === 'import' ? 'page' : undefined}>Import</a>
+        <a href="#tax" aria-current={page === 'tax' ? 'page' : undefined}>Tax</a>
         {#if log.hasLock}<button id="lock-now" type="button" onclick={() => log.lockNow()}>Lock now</button>{/if}
       </nav>
     {/if}
     <div class="status small">
       <!-- A phone has room for the status only. The footer says the rest. -->
-      <span class={{ wide: log.notBackedUp }}>{#if status}<span class="wide">Stored on this device only.</span>{' '}{status}{:else}Stored on this device only{/if}</span>
-      {#if log.notBackedUp}
-        <button id="header-backup" type="button" onclick={onbackup}>Back up<span class="narrow">&nbsp;{countPayouts(log.notBackedUp)}</span></button>
+      <span class={{ wide: unsaved }}>{#if status}<span class="wide">Stored on this device only.</span>{' '}{status}{:else}Stored on this device only{/if}</span>
+      {#if unsaved}
+        <button id="header-backup" type="button" onclick={onbackup}>Back up<span class="narrow">&nbsp;{log.notBackedUp ? countPayouts(log.notBackedUp) : 'tax details'}</span></button>
       {/if}
     </div>
   </div>

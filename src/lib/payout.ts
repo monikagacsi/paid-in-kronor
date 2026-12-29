@@ -1,5 +1,6 @@
 import { convertToOre } from './money.ts'
 import { findRate, type Rate, type RateFile } from './rates.ts'
+import type { Buyer } from './tax.ts'
 
 export type Payout = {
   id: string
@@ -23,6 +24,8 @@ export type Payout = {
   original: string
   /** The import it came with. */
   imported?: { id: string; file: string }
+  /** Who the buyer is for moms, when it isn't the same as for the platform. */
+  buyer?: Buyer
 }
 
 /** What the user enters. The rest is filled in when it is saved. */

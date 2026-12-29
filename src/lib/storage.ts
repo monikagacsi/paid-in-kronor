@@ -2,6 +2,7 @@ import { missingFrom, type Backup } from './backup.ts'
 import { makeKey, newSalt, open, seal, type Sealed } from './crypto.ts'
 import type { Setups } from './import.ts'
 import type { Payout } from './payout.ts'
+import { noTax, type Tax } from './tax.ts'
 
 // Everything is kept in this browser's own IndexedDB. Nothing here can reach the network.
 
@@ -19,17 +20,21 @@ type Settings = {
   lastBackup?: string
   /** What is remembered about each platform's files. Encrypted with the lock on. */
   platforms?: Setups | Sealed
+  /** The answers on the tax page. Encrypted with the lock on. */
+  tax?: Tax | Sealed
+  taxNotBackedUp?: boolean
   /** `check` opens only with the right passphrase. */
   lock?: { salt: Salt; check: Sealed }
 }
 type Key = { key: CryptoKey; salt: Salt }
 
-export type Contents = { payouts: Payout[]; nextNumber: number; notBackedUp: string[]; lastBackup: string | undefined; platforms: Setups; hasLock: boolean }
+export type Contents = { payouts: Payout[]; nextNumber: number; notBackedUp: string[]; lastBackup: string | undefined; platforms: Setups; tax: Tax; taxNotBackedUp: boolean; hasLock: boolean }
 
 export class Locked extends Error {}
 
 const CHECK = 'lock'
 const PLATFORMS = 'platforms'
+const TAX = 'tax'
 const same = (a: Salt, b: Salt) => a.length === b.length && a.every((byte, i) => byte === b[i])
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -94,11 +99,15 @@ export class Storage {
 
   #seal = async (payout: Payout, key = this.#key): Promise<Row> => (key ? { id: payout.id, ...(await seal(key.key, JSON.stringify(payout), payout.id)) } : payout)
 
-  #sealSetups = async (platforms: Setups, key = this.#key): Promise<Setups | Sealed> => (key ? seal(key.key, JSON.stringify(platforms), PLATFORMS) : platforms)
+  /** A setting that says something about the user, so the lock covers it. Its name is encrypted with it, so two can't be swapped. */
+  #sealSetting = async <T>(name: string, value: T, key = this.#key): Promise<T | Sealed> => (key ? seal(key.key, JSON.stringify(value), name) : value)
 
-  async #setups({ platforms = {} }: Settings): Promise<Setups> {
-    return platforms.nonce instanceof Uint8Array ? JSON.parse(await open(this.#key!.key, platforms as Sealed, PLATFORMS)) : (platforms as Setups)
+  async #openSetting<T extends object>(name: string, value: T | Sealed): Promise<T> {
+    return 'nonce' in value && value.nonce instanceof Uint8Array ? JSON.parse(await open(this.#key!.key, value as Sealed, name)) : (value as T)
   }
+
+  #setups = ({ platforms = {} }: Settings) => this.#openSetting<Setups>(PLATFORMS, platforms)
+  #tax = ({ tax = noTax }: Settings) => this.#openSetting<Tax>(TAX, tax)
 
   async #contents(): Promise<Contents> {
     const { rows, settings } = await this.#rows()
@@ -111,6 +120,8 @@ export class Storage {
       notBackedUp: settings.notBackedUp ?? rows.map(({ id }) => id),
       lastBackup: settings.lastBackup,
       platforms: await this.#setups(settings),
+      tax: await this.#tax(settings),
+      taxNotBackedUp: settings.taxNotBackedUp ?? false,
       hasLock: Boolean(settings.lock),
     }
   }
@@ -150,7 +161,7 @@ export class Storage {
       const { nextNumber, notBackedUp } = await this.#settings()
       const saved = added.map((payout, i): Payout => ({ ...payout, number: nextNumber + i }))
       const rows = await Promise.all(saved.map((payout) => this.#seal(payout)))
-      const setups = remember && (await this.#sealSetups({ ...(await this.#setups((await this.#rows()).settings)), ...remember }))
+      const setups = remember && (await this.#sealSetting(PLATFORMS, { ...(await this.#setups((await this.#rows()).settings)), ...remember }))
       await this.#write((payouts, settings) => {
         for (const row of rows) payouts.put(row)
         settings.put(nextNumber + saved.length, 'nextNumber')
@@ -183,13 +194,27 @@ export class Storage {
     })
   }
 
+  /** Changes the tax answers as they are now, so two quick changes can't undo each other. */
+  changeTax(change: (tax: Tax) => Tax): Promise<void> {
+    return this.#alone(async () => {
+      const { settings: before } = await this.#rows()
+      this.#checkKey(before)
+      const tax = await this.#sealSetting(TAX, change(await this.#tax(before)))
+      await this.#write((_payouts, settings) => {
+        settings.put(tax, TAX)
+        settings.put(true, 'taxNotBackedUp')
+      })
+    })
+  }
+
   /** Called once the user has the file. What was changed after the file was made still counts as not backed up. */
   markBackedUp(backup: Backup): Promise<void> {
     return this.#alone(async () => {
-      const { payouts: now } = await this.#contents()
+      const { payouts: now, tax } = await this.#contents()
       const missing = missingFrom(backup.payouts, now).map(({ id }) => id)
       await this.#write((_payouts, settings) => {
         settings.put(missing, 'notBackedUp')
+        if (JSON.stringify(backup.tax) === JSON.stringify(tax)) settings.put(false, 'taxNotBackedUp')
         settings.put(backup.savedOn, 'lastBackup')
       })
     })
@@ -202,7 +227,8 @@ export class Storage {
       const dropLock = Boolean(before.lock) && !this.#key
       if (!dropLock) this.#checkKey(before)
       const rows = await Promise.all(backup.payouts.map((payout) => this.#seal(payout)))
-      const setups = await this.#sealSetups(backup.platforms ?? {})
+      const setups = await this.#sealSetting(PLATFORMS, backup.platforms ?? {})
+      const tax = await this.#sealSetting(TAX, backup.tax ?? noTax)
       await this.#write((payouts, settings) => {
         payouts.clear()
         for (const row of rows) payouts.put(row)
@@ -210,6 +236,8 @@ export class Storage {
         settings.put(Math.max(backup.nextNumber, before.nextNumber ?? 1), 'nextNumber')
         settings.put([], 'notBackedUp')
         settings.put(setups, PLATFORMS)
+        settings.put(tax, TAX)
+        settings.put(false, 'taxNotBackedUp')
         settings.put(backup.savedOn, 'lastBackup')
         if (dropLock) settings.delete('lock')
       })
@@ -219,15 +247,17 @@ export class Storage {
   /** Encrypts every payout with a new key, in one change. */
   lock(passphrase: string): Promise<void> {
     return this.#alone(async () => {
-      const { payouts: all, platforms } = await this.#contents()
+      const { payouts: all, platforms, tax } = await this.#contents()
       const salt = newSalt()
       const key: Key = { key: await makeKey(passphrase, salt), salt }
       const lock = { salt, check: await seal(key.key, CHECK, CHECK) }
       const rows = await Promise.all(all.map((payout) => this.#seal(payout, key)))
-      const setups = await this.#sealSetups(platforms, key)
+      const setups = await this.#sealSetting(PLATFORMS, platforms, key)
+      const sealedTax = await this.#sealSetting(TAX, tax, key)
       await this.#write((payouts, settings) => {
         for (const row of rows) payouts.put(row)
         settings.put(setups, PLATFORMS)
+        settings.put(sealedTax, TAX)
         settings.put(lock, 'lock')
       })
       this.#key = key
@@ -238,10 +268,11 @@ export class Storage {
   removeLock(passphrase: string): Promise<boolean> {
     return this.#alone(async () => {
       if (!(await this.#keyFor(passphrase))) return false
-      const { payouts: all, platforms } = await this.#contents()
+      const { payouts: all, platforms, tax } = await this.#contents()
       await this.#write((payouts, settings) => {
         for (const payout of all) payouts.put(payout)
         settings.put(platforms, PLATFORMS)
+        settings.put(tax, TAX)
         settings.delete('lock')
       })
       this.#key = null

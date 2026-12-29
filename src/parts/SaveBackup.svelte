@@ -3,6 +3,7 @@
   import { backupName, saveBackup, type Backup } from '../lib/backup.ts'
   import { countPayouts } from '../lib/format.ts'
   import type { Log } from '../lib/log.svelte.ts'
+  import { isEmptyTax } from '../lib/tax.ts'
   import Dialog from './Dialog.svelte'
   import NewPassphrase from './NewPassphrase.svelte'
   import Problem from './Problem.svelte'
@@ -11,6 +12,9 @@
 
   let made = $state.raw<{ backup: Backup; name: string; text: string } | null>(null)
   let failed = $state(false)
+  const contents = $derived(
+    [log.payouts.length > 1 ? `all ${countPayouts(log.payouts.length)}` : log.payouts.length && 'your payout', !isEmptyTax(log.tax) && 'your tax details'].filter(Boolean).join(' and '),
+  )
   let confirm = $state<HTMLButtonElement>()
 
   function download({ name, text }: { name: string; text: string }) {
@@ -45,7 +49,7 @@
 <Dialog title="Save a backup" {onclose}>
   {#if !made}
     <NewPassphrase button="Save backup" failed="The backup wasn’t made" onpassphrase={make}>
-      <p>The file will hold {log.payouts.length === 1 ? 'your payout' : `all ${countPayouts(log.payouts.length)}`}, encrypted with this passphrase.</p>
+      <p>The file will hold {contents}, encrypted with this passphrase.</p>
       <p><strong>Nobody can reset it.</strong> Without the passphrase, the file can’t be opened. Keep it in a password manager or on paper.</p>
     </NewPassphrase>
   {:else}

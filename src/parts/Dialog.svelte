@@ -10,7 +10,7 @@
   onMount(() => {
     dialog.showModal()
     // Begin at the first field, not at the close button.
-    dialog.querySelector<HTMLElement>('input')?.focus()
+    dialog.querySelector<HTMLElement>('input, select')?.focus()
   })
 </script>
 

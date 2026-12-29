@@ -16,6 +16,7 @@
   import RestoreBackup from './parts/RestoreBackup.svelte'
   import SaveBackup from './parts/SaveBackup.svelte'
   import Start from './parts/Start.svelte'
+  import TaxPage from './parts/TaxPage.svelte'
   import Unlock from './parts/Unlock.svelte'
   import YearTable from './parts/YearTable.svelte'
 
@@ -32,7 +33,7 @@
 
   /** From this many payouts on, a reminder stands above the table. */
   const REMIND_AT = 25
-  const page = $derived(hash === '#backup' ? 'backup' : hash === '#import' ? 'import' : 'payouts')
+  const page = $derived(hash === '#backup' ? 'backup' : hash === '#import' ? 'import' : hash === '#tax' ? 'tax' : 'payouts')
 
   const countPlatforms = (payouts: Payout[]) => new Set(payouts.map((payout) => payout.platform)).size
   const newest = $derived(log.payouts.reduce((last, { date }) => (date > last ? date : last), ''))
@@ -134,7 +135,7 @@
 
   async function backedUp(count: number) {
     const back = (form && 'button' in form && form.button) || 'add'
-    notice = { title: count === 1 ? 'Your payout is backed up' : `${countPayouts(count)} are backed up`, text: 'You need the file and its passphrase to restore it.' }
+    notice = { title: count === 0 ? 'Your tax details are backed up' : count === 1 ? 'Your payout is backed up' : `${countPayouts(count)} are backed up`, text: 'You need the file and its passphrase to restore it.' }
     form = null
     await focus(back)
   }
@@ -217,6 +218,8 @@
     <BackupPage {log} onopen={openForm} />
   {:else if log.state === 'ready' && page === 'import'}
     <ImportPage {log} ondone={imported} onundo={undoImport} onbyhand={(button) => (form = { kind: 'add', button })} />
+  {:else if log.state === 'ready' && page === 'tax'}
+    <TaxPage {log} />
   {:else if log.state !== 'opening' && !log.payouts.length}
     <Start canSave={log.state === 'ready'} onadd={() => (form = { kind: 'add' })} onrestore={() => openForm('restore', 'restore')} />
   {:else if log.state === 'ready'}

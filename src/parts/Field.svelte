@@ -1,14 +1,15 @@
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements'
 
-  type Props = Omit<HTMLInputAttributes, 'value'> & { label: string; value: string | null; error?: string | undefined; hint?: string }
-  let { label, value = $bindable(), error, hint, ...rest }: Props = $props()
+  type Props = Omit<HTMLInputAttributes, 'value'> & { label: string; value: string | null; error?: string | undefined; hint?: string; unit?: string }
+  let { label, value = $bindable(), error, hint, unit, ...rest }: Props = $props()
 
   const uid = $props.id()
 </script>
 
 <div class="field">
   <label for={uid}>{label}</label>
+  <div class={{ unit }}>
   <input
     id={uid}
     type="text"
@@ -18,6 +19,8 @@
     aria-invalid={error ? true : undefined}
     aria-describedby={error ? `${uid}-error` : hint ? `${uid}-hint` : undefined}
   />
+  {#if unit}<span>{unit}</span>{/if}
+  </div>
   {#if hint}<span id="{uid}-hint" class="quiet small">{hint}</span>{/if}
   {#if error}<span id="{uid}-error" class="error small">{error}</span>{/if}
 </div>
@@ -28,6 +31,16 @@
     flex-direction: column;
     gap: 5px;
     min-width: 0;
+  }
+
+  .unit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .unit input {
+    width: 130px;
   }
 
   label {

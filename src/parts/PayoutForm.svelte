@@ -5,6 +5,8 @@
   import { formatDate } from '../lib/format.ts'
   import type { Log } from '../lib/log.svelte.ts'
   import type { Entry, Payout } from '../lib/payout.ts'
+  import { BUYERS, buyerOf, yearOf } from '../lib/tax.ts'
+  import { BUYER_NAMES } from './buyers.ts'
   import Dialog from './Dialog.svelte'
   import Field from './Field.svelte'
   import Icon from './Icon.svelte'
@@ -36,6 +38,12 @@
     const known = [...COMMON, ...open.map(([currency]) => currency)]
     if (fields.currency !== OTHER) known.push(fields.currency)
     return [...new Set(known)]
+  })
+
+  const asksBuyer = $derived(yearOf(log.tax, fields.date.slice(0, 4)).moms)
+  const platformBuyer = $derived.by(() => {
+    const buyer = buyerOf(fields.platform.trim(), log.tax.buyers)
+    return buyer ? BUYER_NAMES[buyer].replace(/^./, (first) => first.toLowerCase()) : 'not sorted yet'
   })
 
   const noRateTitle = $derived.by(() => {
@@ -110,6 +118,16 @@
     </div>
     {#if fields.currency === OTHER}
       <Field label="Currency code" name="otherCurrency" maxlength={3} bind:value={fields.otherCurrency} error={errors.otherCurrency} />
+    {/if}
+
+    {#if asksBuyer}
+      <div class="currency">
+        <label for="{uid}-buyer">Buyer for moms</label>
+        <select id="{uid}-buyer" bind:value={fields.buyer}>
+          <option value="">As for the platform: {platformBuyer}</option>
+          {#each BUYERS as buyer (buyer)}<option value={buyer}>{BUYER_NAMES[buyer]}</option>{/each}
+        </select>
+      </div>
     {/if}
 
     <button type="button" class="more" aria-expanded={showNote} onclick={() => (showNote = !showNote)}>

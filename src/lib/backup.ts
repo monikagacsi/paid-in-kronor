@@ -4,8 +4,9 @@ import { PARTS, type Setups } from './import.ts'
 import { isRate } from './money.ts'
 import type { Payout } from './payout.ts'
 import type { NoRateReason, Rate } from './rates.ts'
+import { BUYERS, PENSIONS, type Tax } from './tax.ts'
 
-export type Backup = { savedOn: string; nextNumber: number; payouts: Payout[]; platforms?: Setups }
+export type Backup = { savedOn: string; nextNumber: number; payouts: Payout[]; platforms?: Setups; tax?: Tax }
 
 export type BackupProblemKind = 'not a backup' | 'newer version' | 'did not open' | 'damaged'
 export class BackupProblem extends Error {
@@ -72,6 +73,8 @@ const isText = (value: unknown): value is string => typeof value === 'string'
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 const isWhole = (value: unknown): value is number => Number.isSafeInteger(value)
 
+const isOneOf = (list: readonly unknown[], value: unknown) => list.includes(value)
+
 const NO_RATE: Record<NoRateReason, true> = {
   'not published yet': true, 'too early': true, 'currency not covered': true, 'missing from the rate file': true, 'rates not loaded': true,
 }
@@ -94,12 +97,13 @@ function isRateOf(rate: unknown, currency: string): rate is Rate {
 
 function isPayout(value: unknown): value is Payout {
   if (!isObject(value)) return false
-  const { id, number, recorded, date, platform, currency, earned, fee, rate, bankOre, note, original, imported } = value
+  const { id, number, recorded, date, platform, currency, earned, fee, rate, bankOre, note, original, imported, buyer } = value
   return (
     isText(id) && id !== '' && isWhole(number) && number > 0 && isText(recorded) && isDate(recorded) && isText(date) && isDate(date) &&
     isText(platform) && platform !== '' && isText(currency) && /^[A-Z]{3}$/.test(currency) && isWhole(earned) && isWhole(fee) &&
     isRateOf(rate, currency) && (bankOre === undefined || isWhole(bankOre)) && isText(note) && isText(original) &&
-    (imported === undefined || (isObject(imported) && isText(imported.id) && isText(imported.file)))
+    (imported === undefined || (isObject(imported) && isText(imported.id) && isText(imported.file))) &&
+    (buyer === undefined || isOneOf(BUYERS, buyer))
   )
 }
 
@@ -112,11 +116,27 @@ function isSetup(value: unknown): boolean {
   )
 }
 
+function isTaxYear(value: unknown): boolean {
+  if (!isObject(value)) return false
+  const { work, pension, salary, paid, moms, rate, costs } = value
+  return (
+    isOneOf([null, 'f', 'fa', 'none'], work) && isOneOf(PENSIONS, pension) && isWhole(salary) && salary >= 0 && isWhole(paid) && paid >= 0 &&
+    typeof moms === 'boolean' && (rate === null || (isText(rate) && /^\d{2}\.\d{2}$/.test(rate))) &&
+    Array.isArray(costs) && costs.every((cost) => isObject(cost) && isText(cost.id) && isText(cost.what) && isWhole(cost.ore) && cost.ore >= 0)
+  )
+}
+
+const isTax = (value: unknown): boolean =>
+  isObject(value) && (value.born === null || isWhole(value.born)) && isObject(value.years) && isObject(value.buyers) &&
+  Object.entries(value.years).every(([year, answers]) => /^\d{4}$/.test(year) && isTaxYear(answers)) &&
+  Object.values(value.buyers).every((buyer) => isOneOf(BUYERS, buyer))
+
 /** One thing out of place refuses the whole backup, so no half-right log can replace a good one. */
 function isBackup(value: unknown): value is Backup {
   if (!isObject(value) || !isText(value.savedOn) || !isDate(value.savedOn) || !isWhole(value.nextNumber)) return false
-  const { payouts, nextNumber, platforms } = value
+  const { payouts, nextNumber, platforms, tax } = value
   if (platforms !== undefined && !(isObject(platforms) && Object.values(platforms).every(isSetup))) return false
+  if (tax !== undefined && !isTax(tax)) return false
   if (!Array.isArray(payouts) || !payouts.every(isPayout)) return false
   const unique = (values: unknown[]) => new Set(values).size === values.length
   return unique(payouts.map(({ id }) => id)) && unique(payouts.map(({ number }) => number)) && payouts.every(({ number }) => number < nextNumber)
@@ -124,9 +144,9 @@ function isBackup(value: unknown): value is Backup {
 
 /** A payout's contents as one text, whatever order its parts were saved in. */
 const contentsOf = (payout: Payout): string => {
-  const { id, number, recorded, date, platform, currency, earned, fee, rate, bankOre, note, original, imported } = payout
+  const { id, number, recorded, date, platform, currency, earned, fee, rate, bankOre, note, original, imported, buyer } = payout
   const { from, ...details } = rate
-  return JSON.stringify([id, number, recorded, date, platform, currency, earned, fee, from, Object.entries(details).sort(), bankOre, note, original, imported?.id, imported?.file])
+  return JSON.stringify([id, number, recorded, date, platform, currency, earned, fee, from, Object.entries(details).sort(), bankOre, note, original, imported?.id, imported?.file, buyer])
 }
 
 /** The payouts that `kept` doesn't hold exactly as they are. */

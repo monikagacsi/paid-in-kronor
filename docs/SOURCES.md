@@ -51,3 +51,5 @@ Sources: [2026 figures](https://www.skatteverket.se/privat/skatter/beloppochproc
 - The estimate also leaves out the burial fee (0.293% in most places) and the church fee. These work the other way, but are small.
 - The passive business rate, 24.26%, is not covered.
 - The last day to declare 2026 is [3 May 2027](https://www.skatteverket.se/foretag/inkomstdeklaration/deklareraenskildnaringsverksamhet.4.133ff59513d6f9ee2ebf00.html).
+
+The rates, limits and birth years were read again on 29 December 2026, when the tax page was built. Nothing had changed. The figure page for each year, the moms rules and the rules for people without a company are linked from the tax page.
