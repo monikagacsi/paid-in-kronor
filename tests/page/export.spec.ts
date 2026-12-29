@@ -117,12 +117,12 @@ test('the pay and declare page leads to Skatteverket and never sends anything', 
   await expect(page.getByRole('heading', { name: 'Moms' })).toHaveCount(0)
   await noAxeProblems(page)
   await fits(page)
-  await button(page, 'Export 2027 for a bookkeeper').click()
+  await button(page, 'Export for a bookkeeper').click()
   await expect(dialog(page)).toContainText('Send it together with the platforms’ own files, in the format you got them.')
   const { name, text } = await save(page)
   expect(name).toBe('paid-in-kronor-2027.csv')
   expect(text).toContain('Documents/Payouts/2027')
-  await expect(button(page, 'Export 2027 for a bookkeeper')).toBeFocused()
+  await expect(button(page, 'Export for a bookkeeper')).toBeFocused()
 })
 
 test('moms, costs and other years change what the pay page says', async ({ page }) => {
@@ -145,9 +145,15 @@ test('moms, costs and other years change what the pay page says', async ({ page 
   await expect(page.getByText('If you report moms once a year, the last day for 2026 is 12 May 2027, or 26 February 2027 if you trade with other EU countries.')).toBeVisible()
   await noAxeProblems(page)
   await fits(page)
-  // The year being declared comes first.
-  await button(page, 'Export 2026 for a bookkeeper').click()
+  // The year is chosen in the window. The one being declared comes first.
+  await button(page, 'Export as PDF').click()
+  await expect(dialog(page).getByLabel('Year')).toHaveValue('2026')
+  await dialog(page).getByLabel('Year').selectOption('2027')
+  await expect(dialog(page)).toContainText('1 payout, 1,000.00 SEK after fees.')
+  await page.keyboard.press('Escape')
+  await button(page, 'Export for a bookkeeper').click()
   await expect(dialog(page)).toContainText('1 payout, 500.00 SEK after fees.')
+  await expect(dialog(page).getByLabel('Year')).toHaveValue('2026')
   await dialog(page).getByLabel('Year').selectOption('2027')
   await expect(dialog(page)).toContainText('1 payout, 1,000.00 SEK after fees.')
   await expect(dialog(page)).toContainText('Your other costs, 100.00 SEK, aren’t in the file.')

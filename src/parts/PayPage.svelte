@@ -69,7 +69,7 @@
     {:else}
       {@render out(LINKS.declareBusiness, 'Declare your business')}{@render out(LINKS.acceptedFiles, 'Files Skatteverket accepts')}
     {/if}
-    {#if year}<button id="export-pdf" type="button" class="button" onclick={() => onexport('pdf', year, 'export-pdf')}>Export {year} as PDF</button>{/if}
+    {#if year}<button id="export-pdf" type="button" class="button" onclick={() => onexport('pdf', year, 'export-pdf')}>Export as PDF</button>{/if}
   {/snippet}
   {@render part('Declare', declareText, declareButtons)}
 
@@ -92,7 +92,7 @@
     {#snippet booksText()}
       <p>Send them the CSV and the platforms’ original files. Every payout shows its amount, fee, rate and where the rate came from, so they don’t have to look it up.</p>
     {/snippet}
-    {#snippet booksButtons()}<button id="export-books" type="button" class="button" onclick={() => onexport('books', year, 'export-books')}>Export {year} for a bookkeeper</button>{/snippet}
+    {#snippet booksButtons()}<button id="export-books" type="button" class="button" onclick={() => onexport('books', year, 'export-books')}>Export for a bookkeeper</button>{/snippet}
     {@render part('Hand over to a bookkeeper', booksText, booksButtons)}
   {/if}
 </div>
