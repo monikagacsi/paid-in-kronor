@@ -67,7 +67,7 @@ export class Log {
 
   async #loadRates() {
     try {
-      const response = await fetch('/rates.json')
+      const response = await fetch('./rates.json')
       if (response.ok) this.rates = readRateFile(await response.text())
     } catch {
       // The form says that the rates didn't load. Payouts can still be saved.

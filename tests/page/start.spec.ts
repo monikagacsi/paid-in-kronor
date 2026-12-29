@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { headersFor, parseHeaders } from '../../tools/headers.ts'
-import { readFileSync } from 'node:fs'
+import { POLICY } from '../../tools/policy.ts'
 import { expect, test } from './privacy-guard.ts'
 
 test('the page opens and asks only for its own files', async ({ page, privacy }) => {
@@ -22,11 +21,12 @@ test('the site’s own fonts are used', async ({ page, privacy }) => {
   expect(privacy.addresses().filter((address) => address.endsWith('.woff2')).length).toBeGreaterThanOrEqual(2)
 })
 
-test('the published headers are sent with the page', async ({ page }) => {
-  const response = await page.goto('/')
-  const wanted = headersFor(parseHeaders(readFileSync('public/_headers', 'utf8')), '/')
-  expect(Object.keys(wanted)).toContain('Content-Security-Policy')
-  for (const [name, value] of Object.entries(wanted)) expect(response!.headers()[name.toLowerCase()], name).toBe(value)
+test('the page carries its own security rules, before anything loads', async ({ page }) => {
+  const html = await (await page.goto('/'))!.text()
+  const rule = html.indexOf(`<meta http-equiv="Content-Security-Policy" content="${POLICY}"`)
+  expect(rule).toBeGreaterThan(0)
+  expect(rule).toBeLessThan(html.search(/<(script|link)/))
+  expect(html).toContain('<meta name="referrer" content="no-referrer"')
 })
 
 test('the page passes the automatic accessibility check', async ({ page }) => {

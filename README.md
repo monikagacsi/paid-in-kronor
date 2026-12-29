@@ -36,8 +36,13 @@ Needs Node 24.2 or newer.
 
 ```bash
 npm ci
-npm run dev
+npm run build
+npm run preview
 ```
+
+Then open the address it shows. Payouts belong to that address, so the ones you add on your own computer are separate from those on the published page. A backup file moves them.
+
+To change the code, use `npm run dev` instead.
 
 ## Test it
 
@@ -49,7 +54,7 @@ npm run test:all
 | Command | Checks |
 | --- | --- |
 | `npm run check` | Types |
-| `npm test` | Small parts on their own, and the security headers |
+| `npm test` | Small parts on their own, and the security rules |
 | `npm run test:page` | The built page in Chromium, Firefox and WebKit (Safari's engine), at 1280 and 390 pixels wide |
 
 What the tests cover:
@@ -78,12 +83,15 @@ Source: Sveriges Riksbank. The rates are indicative only, and this project has n
 
 ## Publishing
 
-The site is plain files, so any static host that reads a `_headers` file works. On Cloudflare Pages:
+The site is on GitHub Pages. A [job](.github/workflows/publish.yml) publishes it after the checks pass on `main`, and after each update of the exchange rates.
+
+To publish your own copy:
 
 1. Fill in the name and email in [src/owner.ts](src/owner.ts). They are shown under "About and legal".
-2. Connect the repository, with `npm run build` as the build command and `dist` as the output folder.
-3. In the repository's settings, under Actions, allow workflows to read and write, so the rate job can save new rates.
-4. Use an address of its own, not a folder on another site. Pages on the same address can read each other's storage.
+2. In the repository's settings, under Pages, choose **GitHub Actions** as the source.
+3. Push to `main`.
+
+All GitHub Pages projects of one owner share an address, so they can read each other's browser storage. Publish only pages you trust there, or give this one its own domain.
 
 ## Links to Skatteverket
 
@@ -99,7 +107,7 @@ Payouts are stored in the browser's IndexedDB. The optional lock and the backup 
 
 Every page test is also a privacy test. It fails if the page contacts another address, sends anything along with a request, or puts an amount, platform name or note in one. It also fails if the browser had to block an attempt.
 
-The watcher is in [tests/page/privacy-guard.ts](tests/page/privacy-guard.ts), and [its own tests](tests/page/privacy-guard.spec.ts) leak on purpose to prove that it notices. The browser rule that blocks other addresses is in [public/_headers](public/_headers).
+The watcher is in [tests/page/privacy-guard.ts](tests/page/privacy-guard.ts), and [its own tests](tests/page/privacy-guard.spec.ts) leak on purpose to prove that it notices. The browser rule that blocks other addresses is in [tools/policy.ts](tools/policy.ts), and the build puts it in the page.
 
 ## Licence
 

@@ -60,7 +60,7 @@
     <section id="about-data">
       <h2>{title.data}</h2>
       <p>Your payouts stay in your browser, on your device. We have no accounts, database, analytics or advertising cookies, so we can’t see your records or restore them. Backups are up to you.</p>
-      <p>Our web host, Cloudflare, sees your IP address when you load the page, as any web host does.</p>
+      <p>Our web host, GitHub, sees your IP address when you load the page, as any web host does.</p>
     </section>
     <section id="about-liability">
       <h2>{title.liability}</h2>

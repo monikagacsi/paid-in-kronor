@@ -19,8 +19,8 @@ export function offlineCopy(): Plugin {
         for (const file of built) hash.update(file.fileName).update(file.type === 'chunk' ? file.code : file.source)
         const version = hash.update(icon).update(worker).digest('hex').slice(0, 12)
 
-        const files = [...built.map(({ fileName }) => (fileName === 'index.html' ? '/' : `/${fileName}`)), '/icon.svg']
-        if (!files.includes('/')) this.error('The page itself is missing from the offline copy')
+        const files = [...built.map(({ fileName }) => (fileName === 'index.html' ? './' : `./${fileName}`)), './icon.svg']
+        if (!files.includes('./')) this.error('The page itself is missing from the offline copy')
         const source = worker.replace('const FILES = []', `const FILES = ${JSON.stringify(files)}`).replace('files-version', `files-${version}`)
         this.emitFile({ type: 'asset', fileName: 'sw.js', source })
       },
