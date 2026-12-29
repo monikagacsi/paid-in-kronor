@@ -1,0 +1,25 @@
+name: Links
+
+# Skatteverket moves its pages now and then. When this fails, open the pages it names and correct src/lib/links.ts or data/tax.
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+      timezone: 'Europe/Stockholm'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # Uses only Node itself, so no packages are installed here.
+      - run: node tools/check-links.ts

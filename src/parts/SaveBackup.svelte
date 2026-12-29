@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { backupName, saveBackup, type Backup } from '../lib/backup.ts'
+  import { saveFile } from '../lib/download.ts'
   import { countPayouts } from '../lib/format.ts'
   import type { Log } from '../lib/log.svelte.ts'
   import { isEmptyTax } from '../lib/tax.ts'
@@ -17,15 +18,7 @@
   )
   let confirm = $state<HTMLButtonElement>()
 
-  function download({ name, text }: { name: string; text: string }) {
-    const address = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-    const link = document.createElement('a')
-    link.href = address
-    link.download = name
-    link.click()
-    // The browser needs the file a little longer than this moment.
-    setTimeout(() => URL.revokeObjectURL(address), 60_000)
-  }
+  const download = ({ name, text }: { name: string; text: string }) => saveFile(name, text, 'application/json')
 
   async function make(passphrase: string) {
     const backup = log.snapshot()

@@ -6,7 +6,7 @@
   import { totalSek } from '../lib/payout.ts'
   import { earnedSekOf, estimate, figuresFor, momsRows, roughly, yearOf, yearsWithFigures } from '../lib/tax.ts'
   import BuyersForm from './BuyersForm.svelte'
-  import { RULES } from './buyers.ts'
+  import { LINKS } from '../lib/links.ts'
   import CostsForm from './CostsForm.svelte'
   import Icon from './Icon.svelte'
   import MomsTable from './MomsTable.svelte'
@@ -92,7 +92,7 @@
     {#if noCompany}
       <p class="lead">How the fees are paid depends on who pays you, and a foreign payer can change it. We would rather show nothing than a wrong figure.</p>
       <p>Skatteverket explains what to declare. Take the list below with you.</p>
-      <div class="buttons"><a class="button main" href={RULES.noCompany}>Rules for selling services without a company <Icon shape="out" /></a></div>
+      <div class="buttons"><a class="button main" href={LINKS.noCompany}>Rules for selling services without a company <Icon shape="out" /></a></div>
     {:else if !figures}
       <p class="lead">We have no tax figures for {year}, and we don’t guess. Choose another income year, or read the amounts at Skatteverket.</p>
     {:else if !result}
@@ -187,9 +187,9 @@
             <li><a href={figures.egenavgifterSource.url}>Amounts and percentages for {year}</a>, checked {formatDate(figures.egenavgifterSource.checked, 'long')}</li>
             <li><a href={figures.averageMunicipalRatePercent.source.url}>Average municipal rate, from SCB</a>, checked {formatDate(figures.averageMunicipalRatePercent.source.checked, 'long')}</li>
           {/if}
-          <li><a href={RULES.fskatt}>F-skatt and FA-skatt</a></li>
-          <li><a href={RULES.register}>When you must register for moms</a></li>
-          <li><a href={RULES.exempt}>When you don’t need to</a></li>
+          <li><a href={LINKS.fskatt}>F-skatt and FA-skatt</a></li>
+          <li><a href={LINKS.momsRegister}>When you must register for moms</a></li>
+          <li><a href={LINKS.momsExempt}>When you don’t need to</a></li>
         </ul>
       </section>
     {/if}

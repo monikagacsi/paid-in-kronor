@@ -12,12 +12,20 @@ export type Figures = {
   averageMunicipalRatePercent: { value: string; source: Source }
   egenavgifter: Group[]
   egenavgifterSource: Source
+  /** Last days to declare the year. Added once Skatteverket has published them. */
+  declare?: { incomeTax: string; momsYearly: string; momsYearlyWithEuTrade: string; source: Source }
 }
 
 export const PENSIONS = ['no', 'pension', 'sickness'] as const
 export const BUYERS = ['eu', 'outside', 'sweden', 'private'] as const
 export type Pension = (typeof PENSIONS)[number]
 export type Buyer = (typeof BUYERS)[number]
+export const BUYER_NAMES: Record<Buyer, string> = {
+  eu: 'Company in another EU country',
+  outside: 'Company outside the EU',
+  sweden: 'Buyer in Sweden',
+  private: 'Private person abroad',
+}
 /** A firm of one's own, a firm and a job, or no company. */
 export type Work = 'f' | 'fa' | 'none'
 export type Cost = { id: string; what: string; ore: number }
@@ -34,6 +42,12 @@ const byYear = new Map(Object.values(files).map((figures) => [String(figures.yea
 
 export const yearsWithFigures = (): string[] => [...byYear.keys()].sort()
 export const figuresFor = (year: string): Figures | null => byYear.get(year) ?? null
+
+/** The deadlines that come next, or the last known ones when they have passed. */
+export function deadlinesAt(today: string) {
+  const known = [...byYear.values()].sort((a, b) => a.year - b.year).flatMap(({ year, declare }) => (declare ? [{ year, ...declare }] : []))
+  return known.find(({ incomeTax }) => incomeTax >= today) ?? known.at(-1) ?? null
+}
 
 const EMPTY: TaxYear = { work: null, pension: 'no', salary: 0, paid: 0, moms: false, rate: null, costs: [] }
 

@@ -53,3 +53,12 @@ Sources: [2026 figures](https://www.skatteverket.se/privat/skatter/beloppochproc
 - The last day to declare 2026 is [3 May 2027](https://www.skatteverket.se/foretag/inkomstdeklaration/deklareraenskildnaringsverksamhet.4.133ff59513d6f9ee2ebf00.html).
 
 The rates, limits and birth years were read again on 29 December 2026, when the tax page was built. Nothing had changed. The figure page for each year, the moms rules and the rules for people without a company are linked from the tax page.
+
+## Paying and declaring
+
+Read on 29 December 2026 for the page "Pay and declare".
+
+- Yearly moms for 2026 is due [12 May 2027](https://www.skatteverket.se/foretag/inkomstdeklaration/deklareraenskildnaringsverksamhet.4.133ff59513d6f9ee2ebf00.html), or 26 February 2027 with EU trade. These dates and the one for income tax are in `data/tax/2026.json`.
+- A payment must be [booked on Skatteverket's bankgiro by the due date](https://www.skatteverket.se/foretag/skatterochavdrag/skattekontobetalaochfatillbaka/inbetalningtillskattekontot.4.233f91f71260075abe8800014355.html), and paying online needs an OCR number.
+- Swish is for [private persons](https://www.skatteverket.se/privat/etjansterochblanketter/allaetjanster/tjanster/skattekonto.4.731e901069429e49580001396.html), from inside the tax account.
+- Skatteverket says a [tax return program](https://www.skatteverket.se/privat/deklaration/lamnaenbilagatilldeklarationen.4.515a6be615c637b9aa46366.html) makes the .sru file.

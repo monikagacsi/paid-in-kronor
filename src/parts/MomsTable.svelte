@@ -1,7 +1,7 @@
 <script lang="ts">
   import { formatWhole } from '../lib/format.ts'
   import type { MomsRows } from '../lib/tax.ts'
-  import { RULES } from './buyers.ts'
+  import { LINKS } from '../lib/links.ts'
 
   let { rows, buttonId, onsort }: { rows: MomsRows; buttonId: string; onsort: () => void } = $props()
 </script>
@@ -20,12 +20,12 @@
       <tr role="row">
         <th role="rowheader" scope="row">Companies in other EU countries</th>
         <td role="cell" class="number">{formatWhole(rows.eu)}</td>
-        <td role="cell" class="goes">Box 39, and the buyer’s VAT number in a periodic summary<br /><a href={RULES.eu}>Rule for EU buyers</a></td>
+        <td role="cell" class="goes">Box 39, and the buyer’s VAT number in a periodic summary<br /><a href={LINKS.momsInEu}>Rule for EU buyers</a></td>
       </tr>
       <tr role="row">
         <th role="rowheader" scope="row">Companies outside the EU</th>
         <td role="cell" class="number">{formatWhole(rows.outside)}</td>
-        <td role="cell" class="goes">Box 40. Keep proof that the buyer is a company<br /><a href={RULES.outside}>Rule for buyers outside the EU</a></td>
+        <td role="cell" class="goes">Box 40. Keep proof that the buyer is a company<br /><a href={LINKS.momsOutsideEu}>Rule for buyers outside the EU</a></td>
       </tr>
       <tr role="row">
         <th role="rowheader" scope="row">Buyers in Sweden</th>
@@ -33,14 +33,14 @@
         <td role="cell" class="goes">
           Swedish moms, unless an exemption applies.
           {#if rows.sweden}Moms you charge isn’t your income, but the estimate counts any moms in these payouts as income.{/if}
-          <br /><a href={RULES.register}>When you must register</a>
+          <br /><a href={LINKS.momsRegister}>When you must register</a>
         </td>
       </tr>
       {#if rows.private}
         <tr role="row">
           <th role="rowheader" scope="row">Private people abroad</th>
           <td role="cell" class="number">{formatWhole(rows.private)}</td>
-          <td role="cell" class="goes">It depends on the service<br /><a href={RULES.eu}>Buyers in the EU</a><br /><a href={RULES.outside}>Buyers outside the EU</a></td>
+          <td role="cell" class="goes">It depends on the service<br /><a href={LINKS.momsInEu}>Buyers in the EU</a><br /><a href={LINKS.momsOutsideEu}>Buyers outside the EU</a></td>
         </tr>
       {/if}
       {#if rows.unsortedPlatforms.length}
@@ -55,7 +55,7 @@
   {#if !rows.unsortedPlatforms.length}<div class="buttons"><button id={buttonId} type="button" class="button" onclick={onsort}>Change the buyers</button></div>{/if}
   <p>
     The amounts are what you earned before fees. You choose the buyer once per platform, and can change it on a single payout. If a foreign platform takes a fee, you may owe moms on that fee too.
-    <a href={RULES.register}>Check when that applies</a>
+    <a href={LINKS.momsRegister}>Check when that applies</a>
   </p>
 </section>
 

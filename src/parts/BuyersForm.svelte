@@ -1,7 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { BUYERS, buyerOf, type Buyer } from '../lib/tax.ts'
-  import { BUYER_NAMES } from './buyers.ts'
+  import { BUYER_NAMES, BUYERS, buyerOf, type Buyer } from '../lib/tax.ts'
   import Dialog from './Dialog.svelte'
   import Problem from './Problem.svelte'
 

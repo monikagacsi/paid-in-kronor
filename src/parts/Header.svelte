@@ -2,7 +2,7 @@
   import { countPayouts, formatDate } from '../lib/format.ts'
   import type { Log } from '../lib/log.svelte.ts'
 
-  let { log, page, onbackup }: { log: Log; page: 'payouts' | 'import' | 'tax' | 'backup'; onbackup: () => void } = $props()
+  let { log, page, onbackup }: { log: Log; page: 'payouts' | 'import' | 'tax' | 'pay' | 'backup' | 'about'; onbackup: () => void } = $props()
 
   const unsaved = $derived(log.notBackedUp > 0 || log.taxNotBackedUp)
   const status = $derived.by(() => {
@@ -15,11 +15,12 @@
 <header>
   <div class="row">
     <p class="site">Paid in Kronor</p>
-    {#if log.state === 'ready' && (log.payouts.length || page !== 'payouts' || log.hasLock)}
+    {#if log.state === 'ready' && (log.payouts.length || !['payouts', 'about'].includes(page) || log.hasLock)}
       <nav aria-label="Main">
         <a href="#payouts" aria-current={page === 'payouts' ? 'page' : undefined}>Payouts</a>
         <a href="#import" aria-current={page === 'import' ? 'page' : undefined}>Import</a>
         <a href="#tax" aria-current={page === 'tax' ? 'page' : undefined}>Tax</a>
+        <a href="#pay" aria-current={page === 'pay' ? 'page' : undefined}>Pay and declare</a>
         {#if log.hasLock}<button id="lock-now" type="button" onclick={() => log.lockNow()}>Lock now</button>{/if}
       </nav>
     {/if}
@@ -59,6 +60,7 @@
 
   nav {
     display: flex;
+    flex-wrap: wrap;
     align-self: stretch;
   }
 

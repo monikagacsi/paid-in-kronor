@@ -3,16 +3,21 @@
   import { localToday } from './lib/dates.ts'
   import { countPayouts, formatAmount, formatWhole, monthName } from './lib/format.ts'
   import { Log } from './lib/log.svelte.ts'
+  import { exportName, type CsvStyle } from './lib/export.ts'
   import { sekOf, totalSek, type Entry, type Payout } from './lib/payout.ts'
   import { isYear, monthsToShow, periodFrom, periodTitle, shiftPeriod } from './lib/period.ts'
   import BackupPage from './parts/BackupPage.svelte'
   import BankForm from './parts/BankForm.svelte'
+  import ExportForm from './parts/ExportForm.svelte'
   import Header from './parts/Header.svelte'
   import Icon from './parts/Icon.svelte'
   import ImportPage from './parts/ImportPage.svelte'
+  import LegalPage from './parts/LegalPage.svelte'
   import LockDialogs from './parts/LockDialogs.svelte'
   import MonthTable from './parts/MonthTable.svelte'
+  import PayPage from './parts/PayPage.svelte'
   import PayoutForm from './parts/PayoutForm.svelte'
+  import Report from './parts/Report.svelte'
   import RestoreBackup from './parts/RestoreBackup.svelte'
   import SaveBackup from './parts/SaveBackup.svelte'
   import Start from './parts/Start.svelte'
@@ -28,12 +33,17 @@
   let openId = $state<string | null>(null)
   // Raw, because the browser can't save an object that Svelte is tracking.
   type Form = { kind: 'add'; button?: string } | { kind: 'edit' | 'bank'; payout: Payout } | { kind: 'backup' | 'restore' | 'lock' | 'unlock' | 'delete'; button: string }
-  let form = $state.raw<Form | null>(null)
+  type Export = { kind: 'export'; what: 'csv' | 'pdf' | 'books'; period: string; platform: string; years: string[]; button: string }
+  let form = $state.raw<Form | Export | null>(null)
   let notice = $state.raw<{ title: string; text: string; undo?: Payout[]; undoImport?: Payout[]; backup?: true } | null>(null)
+
+  let csvStyle = $state<CsvStyle>('comma')
+  /** What goes on paper. It stays until the user moves on, because a phone prints a moment later. */
+  let report = $state.raw<{ period: string; platform: string } | null>(null)
 
   /** From this many payouts on, a reminder stands above the table. */
   const REMIND_AT = 25
-  const page = $derived(hash === '#backup' ? 'backup' : hash === '#import' ? 'import' : hash === '#tax' ? 'tax' : 'payouts')
+  const page = $derived(hash.startsWith('#about') ? 'about' : hash === '#pay' ? 'pay' : hash === '#backup' ? 'backup' : hash === '#import' ? 'import' : hash === '#tax' ? 'tax' : 'payouts')
 
   const countPlatforms = (payouts: Payout[]) => new Set(payouts.map((payout) => payout.platform)).size
   const newest = $derived(log.payouts.reduce((last, { date }) => (date > last ? date : last), ''))
@@ -50,7 +60,9 @@
     const count = countPlatforms(inPeriod)
     return `${count} ${count === 1 ? 'platform' : 'platforms'}`
   })
-  const totalLabel = $derived(`Total for ${isYear(period) ? period : monthName(Number(period.slice(5)))}`)
+  const spoken = $derived(isYear(period) ? period : monthName(Number(period.slice(5))))
+  const paidYears = $derived([...new Set(log.payouts.map(({ date }) => date.slice(0, 4)))].sort().reverse())
+  const totalLabel = $derived(`Total for ${spoken}`)
 
   async function focus(...ids: string[]) {
     await tick()
@@ -61,6 +73,7 @@
   async function periodChanged() {
     const before = page
     hash = location.hash
+    report = null
     await tick()
     if (page !== before) {
       notice = null
@@ -140,6 +153,26 @@
     await focus(back)
   }
 
+  async function exported(name: string) {
+    const back = (form && 'button' in form && form.button) || ''
+    notice = { title: 'The CSV is saved', text: `Look for ${name} in your downloads.` }
+    form = null
+    await focus(back)
+  }
+
+  /** The browser's own print window makes the PDF, so nothing is sent anywhere. */
+  async function print(period: string) {
+    const { platform, button } = form as Export
+    report = { period, platform }
+    form = null
+    await focus(button)
+    // The page's title becomes the suggested file name.
+    const before = document.title
+    document.title = exportName(period, platform)
+    addEventListener('afterprint', () => (document.title = before), { once: true })
+    window.print()
+  }
+
   async function restored(count: number, lockDropped: boolean) {
     notice = { title: `${countPayouts(count)} restored`, text: lockDropped ? 'The lock is off. You can set a new passphrase under “Backup and lock”.' : 'They come from your backup.' }
     form = null
@@ -212,12 +245,16 @@
     {/if}
   </div>
 
-  {#if log.state === 'locked'}
+  {#if page === 'about'}
+    <LegalPage back={log.state !== 'ready'} />
+  {:else if log.state === 'locked'}
     <Unlock {log} onopen={() => focus()} onrestore={() => openForm('restore', 'restore')} ondelete={() => openForm('delete', 'delete')} />
   {:else if log.state === 'ready' && page === 'backup'}
     <BackupPage {log} onopen={openForm} />
   {:else if log.state === 'ready' && page === 'import'}
     <ImportPage {log} ondone={imported} onundo={undoImport} onbyhand={(button) => (form = { kind: 'add', button })} />
+  {:else if log.state === 'ready' && page === 'pay'}
+    <PayPage {log} years={paidYears} onexport={(what, period, button) => (form = { kind: 'export', what, period, platform: '', years: paidYears, button })} />
   {:else if log.state === 'ready' && page === 'tax'}
     <TaxPage {log} />
   {:else if log.state !== 'opening' && !log.payouts.length}
@@ -275,8 +312,14 @@
       />
     {/if}
 
-    <div class="notes quiet small">
-      <p>Rates: Sveriges Riksbank, daily mid-rate. They are indicative only and may differ from what your bank or platform used.</p>
+    <div class="between">
+      <p class="notes quiet small">Rates: Sveriges Riksbank, daily mid-rate. They are indicative only and may differ from what your bank or platform used.</p>
+      {#if inPeriod.length}
+        <div class="buttons">
+          <button id="export-csv" type="button" class="button" onclick={() => (form = { kind: 'export', what: 'csv', period, platform, years: [], button: 'export-csv' })}>Export {spoken} as CSV</button>
+          <button id="export-pdf" type="button" class="button" onclick={() => (form = { kind: 'export', what: 'pdf', period, platform, years: [], button: 'export-pdf' })}>Export {spoken} as PDF</button>
+        </div>
+      {/if}
     </div>
   {/if}
 </main>
@@ -284,15 +327,26 @@
 <footer>
   <div class="foot">
     <p>Stored on this device only. A free, independent tool, not connected to Skatteverket, Riksbanken or any platform.</p>
-    {#if log.state === 'ready'}<a href="#backup">Backup and lock</a>{/if}
+    <div class="links">
+      {#if log.state === 'ready'}<a href="#backup">Backup and lock</a>{/if}
+      <a href="#about">About and legal</a>
+    </div>
   </div>
 </footer>
+
+{#if report}
+  {const { period: of, platform: from } = $derived(report)}
+  <Report payouts={log.payouts.filter((payout) => payout.date.startsWith(of) && (!from || payout.platform === from))} period={of} platform={from} />
+{/if}
 
 {#if form?.kind === 'add'}
   <PayoutForm {log} onsave={add} onclose={closeForm} />
 {:else if form?.kind === 'edit'}
   {const { payout } = $derived(form)}
   <PayoutForm {log} previous={payout} onsave={(entry) => edit(payout, entry)} onclose={closeForm} />
+{:else if form?.kind === 'export'}
+  {const { what, period, platform, years } = $derived(form)}
+  <ExportForm {log} {what} {period} {platform} {years} bind:style={csvStyle} onsaved={exported} onprint={print} onclose={closeForm} />
 {:else if form?.kind === 'backup'}
   <SaveBackup {log} ondone={backedUp} onclose={closeForm} />
 {:else if form?.kind === 'restore'}
@@ -381,10 +435,7 @@
   }
 
   .notes {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-width: 68ch;
+    max-width: 60ch;
   }
 
   footer {
@@ -404,6 +455,12 @@
 
   .foot p {
     padding-block: 8px;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
   }
 
   .foot a {

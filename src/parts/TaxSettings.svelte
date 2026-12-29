@@ -3,7 +3,7 @@
   import { formatWhole } from '../lib/format.ts'
   import type { Log } from '../lib/log.svelte.ts'
   import { groupFor, readBirthYear, readKronor, readMunicipalRate, yearOf, type Figures, type Pension, type Tax, type Work } from '../lib/tax.ts'
-  import { RULES } from './buyers.ts'
+  import { LINKS } from '../lib/links.ts'
   import Field from './Field.svelte'
   import Problem from './Problem.svelte'
 
@@ -98,7 +98,7 @@
       {#if !answers.moms}
         <p class="quiet small">
           Not sure? You may have to register even below 120,000 SEK, for example if you sell services to companies in other EU countries or buy services from abroad, such as a foreign platform’s fee.
-          <a href={RULES.register}>Check Skatteverket’s rule</a>
+          <a href={LINKS.momsRegister}>Check Skatteverket’s rule</a>
         </p>
       {/if}
     </fieldset>

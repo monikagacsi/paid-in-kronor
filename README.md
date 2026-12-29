@@ -2,7 +2,7 @@
 
 A free web page where freelancers record payouts from any platform and see them in SEK. Payout data stays on the user's own device, and there is no login.
 
-**Status:** early build. You can add, change and delete payouts and see them by month and year. You can import a CSV file from any platform and undo the import. You can see a rough tax estimate for a Swedish sole trader, for 2026 and 2027. You can save an encrypted backup, restore it, and lock the page with a passphrase.
+**Status:** early build. You can add, change and delete payouts and see them by month and year. You can import a CSV file from any platform and undo the import. You can see a rough tax estimate for a Swedish sole trader, for 2026 and 2027. You can export a month or a year as CSV or PDF, and find the right Skatteverket pages to pay and declare. You can save an encrypted backup, restore it, and lock the page with a passphrase.
 
 ## Run it
 
@@ -35,6 +35,18 @@ npm run rates
 ```
 
 Source: Sveriges Riksbank. The rates are indicative only, and this project has no connection to Riksbanken.
+
+## Before you share it
+
+Fill in your name and email in [src/owner.ts](src/owner.ts). A postal address is optional. Until then, the page "About and legal" says that the contact details are missing.
+
+## Links to Skatteverket
+
+Every outside link is in [src/lib/links.ts](src/lib/links.ts) or in `data/tax`. A [weekly job](.github/workflows/links.yml) opens them all and fails if a page is gone or has moved. A site that refuses automated visits is listed as "check by hand". To run it yourself:
+
+```bash
+npm run links
+```
 
 ## How the privacy promise is tested
 

@@ -245,6 +245,26 @@ a.button {
   }
 }
 
+/* A PDF is a printed page. Only the report goes on it. */
+.report {
+  display: none;
+}
+
+@media print {
+  .report {
+    display: block;
+  }
+
+  #app:has(> .report) > :not(.report) {
+    display: none;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 15mm 14mm;
+}
+
 /* The inside of a dialog. */
 .dialog-form {
   display: flex;

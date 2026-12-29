@@ -55,5 +55,14 @@
   "egenavgifterSource": {
     "url": "https://www.skatteverket.se/privat/skatter/beloppochprocent/2026.4.1522bf3f19aea8075ba21.html",
     "checked": "2026-12-28"
+  },
+  "declare": {
+    "incomeTax": "2027-05-03",
+    "momsYearly": "2027-05-12",
+    "momsYearlyWithEuTrade": "2027-02-26",
+    "source": {
+      "url": "https://www.skatteverket.se/foretag/inkomstdeklaration/deklareraenskildnaringsverksamhet.4.133ff59513d6f9ee2ebf00.html",
+      "checked": "2026-12-29"
+    }
   }
 }
